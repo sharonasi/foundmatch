@@ -32,6 +32,14 @@
 <body class="bg-gradient-to-b from-gray-50 to-white text-gray-900">
 <main id="app" class="min-h-screen max-w-lg mx-auto pb-10"><p class="p-8 text-center text-gray-400">טוען...</p></main>
 <div id="toast-root" class="fixed bottom-24 inset-x-0 z-[100] flex justify-center pointer-events-none px-4"></div>
+<!-- Netlify Forms: נדרש ב-HTML כדי שנטליפיי יזהה את הטופס בפריסה -->
+<form name="test-email" method="POST" netlify netlify-honeypot="bot-field" data-netlify="true" style="display:none">
+  <input type="hidden" name="form-name" value="test-email"/>
+  <p style="display:none"><label>Don’t fill this out: <input name="bot-field"/></label></p>
+  <input name="name"/>
+  <input name="email" type="email"/>
+  <textarea name="message"></textarea>
+</form>
 <script>
 (function(){
 var CATS=['ספורט','משחקים','משחקי Online','בילויים','תפילה','אמנות ותרבות','כלי נגינה','טכנולוגיה','טבע וחוץ','רכב ותחבורה','ים ואוויר'];
@@ -1652,6 +1660,7 @@ function render(){
         +'<h2 class="text-sm font-semibold text-gray-700 mb-2">תחומי עניין</h2>'
         +'<div class="space-y-2 mb-4">'+catsHTML()+'</div>'
         +(function(){var n=((p.first_name||'')+' '+(p.last_name||'')).trim();var allowed=['אסי שרון','מיכל שרון','ויקטור תמאם'];if(allowed.indexOf(n)>=0)return '<button type="button" data-a="show-stats" class="mt-4 text-sm text-brand-600 w-full">📊 סטטיסטיקות</button>';return ''})()
+        +'<button type="button" data-a="test-email" class="mt-4 text-sm font-medium text-brand-700 w-full border border-brand-600 py-2.5 rounded-xl">בדיקת מייל</button>'
         +'<button type="button" data-a="enable-push" class="mt-4 text-sm text-brand-700 w-full">הפעל התראות</button>'
         +'<button type="button" data-a="logout" class="mt-2 text-sm text-gray-400 w-full">התנתק</button></div>';
     } else h='<p class="p-8 text-center text-gray-400">טוען...</p>';
@@ -1980,6 +1989,32 @@ function bind(){
             S.err='לא הצלחנו לשמור את האישור. נסו שוב.';
           }
           S.busy=false;render();
+        }
+        else if(a==='test-email'){
+          showLoading('שולח מייל בדיקה...');
+          try{
+            var who=((S.profile&&S.profile.first_name)||'')+' '+((S.profile&&S.profile.last_name)||'');
+            var fromEmail=(S.session&&S.session.user&&S.session.user.email)||'noreply@foundmatch.app';
+            var body=new URLSearchParams();
+            body.set('form-name','test-email');
+            body.set('name',who.trim()||'משתמש Match');
+            body.set('email',fromEmail);
+            body.set('message','זה מייל בדיקה ממסך הפרופיל באפליקציית Match.\nנשלח ב־'+new Date().toLocaleString('he-IL'));
+            var res=await fetch('/',{
+              method:'POST',
+              headers:{'Content-Type':'application/x-www-form-urlencoded'},
+              body:body.toString()
+            });
+            hideLoading();
+            if(res.ok){
+              toast('מייל הבדיקה נשלח ל־sharon.asi1@gmail.com');
+            }else{
+              toast('שגיאה בשליחת המייל ('+res.status+')');
+            }
+          }catch(mailErr){
+            hideLoading();
+            toast(mailErr.message||'שגיאה בשליחת המייל');
+          }
         }
         else if(a==='enable-push'){
           await syncPushSubscription({prompt:true});

@@ -618,6 +618,39 @@ function stopMsgRealtime(){
     msgChannel=null;
   }
 }
+function stopGroupChatRefresh(){
+  if(window._groupRefresh){
+    clearInterval(window._groupRefresh);
+    window._groupRefresh=null;
+  }
+}
+async function refreshOpenGroupChat(opts){
+  opts=opts||{};
+  if(!(S.page==='group-chat'&&S.activeGroup)||!sb||!S.session) return false;
+  var prevLen=(S.groupMsgs||[]).length;
+  var prevLast=prevLen?(S.groupMsgs[prevLen-1].id||S.groupMsgs[prevLen-1].at):null;
+  S.groupMsgs=await loadGroupMessages(S.activeGroup);
+  var nextLen=(S.groupMsgs||[]).length;
+  var nextLast=nextLen?(S.groupMsgs[nextLen-1].id||S.groupMsgs[nextLen-1].at):null;
+  var changed=nextLen!==prevLen||String(nextLast)!==String(prevLast);
+  if(changed||opts.forceRender){
+    if(!opts.skipRender) render();
+    if(nextLen>prevLen||opts.scroll){
+      setTimeout(function(){var b=$('chat-messages');if(b)b.scrollTop=b.scrollHeight},40);
+    }
+  }
+  return changed;
+}
+function startGroupChatRefresh(){
+  stopGroupChatRefresh();
+  if(!(S.page==='group-chat'&&S.activeGroup)) return;
+  window._groupRefresh=setInterval(function(){
+    refreshOpenGroupChat().catch(function(){});
+  }, 3000);
+}
+function isMemberOfGroup(gid){
+  return (S.groups||[]).some(function(g){return String(g.id)===String(gid)});
+}
 
 var msgPollTimer=null;
 var lastSeenMsgId=0;
@@ -649,19 +682,24 @@ function startMsgPolling(){
         });
         lastSeenMsgId=newest;
       }
-      // בדיקת הודעות קבוצה חדשות
-      var gr=await sb.from('group_messages').select('id,group_id,from_user,body').order('id',{ascending:false}).limit(10);
+      // בדיקת הודעות קבוצה / תחום חדשות
+      var gr=await sb.from('group_messages').select('id,group_id,from_user,body').order('id',{ascending:false}).limit(20);
       if(gr.data&&gr.data.length){
         var newestG=gr.data[0].id;
         if(newestG>lastGroupMsgId&&lastGroupMsgId>0){
           gr.data.forEach(function(m){
             if(m.id<=lastGroupMsgId)return;
             if(m.from_user!==S.session.user.id){
-              if(!(S.page==='group-chat'&&S.activeGroup==m.group_id)){
+              if(S.page==='group-chat'&&String(S.activeGroup)===String(m.group_id)){
+                hadNew=true;
+              } else if(isMemberOfGroup(m.group_id)){
                 S.groupUnread[m.group_id]=(S.groupUnread[m.group_id]||0)+1;
-                toast('הודעה חדשה בקבוצה');
-                notifyBrowser('הודעה בקבוצה', m.body||'הודעה חדשה');
+                toast('הודעה חדשה בתחום');
+                notifyBrowser('הודעה בתחום', m.body||'הודעה חדשה');
+                hadNew=true;
               }
+            } else if(S.page==='group-chat'&&String(S.activeGroup)===String(m.group_id)){
+              hadNew=true;
             }
           });
         }
@@ -675,7 +713,12 @@ function startMsgPolling(){
         await loadMessages(S.activeChat);
         if((S.conversations[S.activeChat]||[]).length>prevLen){
           setTimeout(function(){var b=$('chat-messages');if(b)b.scrollTop=b.scrollHeight},30);
+          hadNew=true;
         }
+      }
+      if(S.page==='group-chat'&&S.activeGroup){
+        var groupChanged=await refreshOpenGroupChat({skipRender:true,scroll:true});
+        if(groupChanged) hadNew=true;
       }
       // רענון רק אם יש שינוי אמיתי ואין חלון פתוח
       if((hadNew||S.inbox.length!==prevInboxLen) && !S.viewing && !S.showReport && !S.showLogoutConfirm) render();
@@ -734,6 +777,36 @@ function startMsgRealtime(){
         }
       }
       if(S.page==='chat'&&S.activeChat===other) render();
+    })
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'group_messages'},async function(payload){
+      var m=payload.new;if(!m)return;
+      try{await loadGroups()}catch(e){}
+      if(!isMemberOfGroup(m.group_id)) return;
+      if(m.id&&m.id>lastGroupMsgId) lastGroupMsgId=m.id;
+      var inThisChat=S.page==='group-chat'&&String(S.activeGroup)===String(m.group_id);
+      if(m.from_user!==uid && !inThisChat){
+        S.groupUnread[m.group_id]=(S.groupUnread[m.group_id]||0)+1;
+        toast('הודעה חדשה בתחום');
+        playNotifySound();
+        notifyBrowser('הודעה בתחום', m.body||'הודעה חדשה');
+      }
+      if(inThisChat){
+        await refreshOpenGroupChat({forceRender:true,scroll:true});
+      } else if(S.page==='messages'||S.page==='matches'){
+        render();
+      }
+    })
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'group_messages'},async function(payload){
+      var m=payload.new;if(!m||!m.read_at)return;
+      if(!(S.page==='group-chat'&&String(S.activeGroup)===String(m.group_id))) return;
+      var list=S.groupMsgs||[];
+      for(var i=0;i<list.length;i++){
+        if(list[i].id===m.id){
+          list[i].readAt=m.read_at;
+          render();
+          break;
+        }
+      }
     })
     .subscribe();
 }
@@ -2098,11 +2171,11 @@ function bind(){
         else if(a==='msg-group'){S.msgTab='group';S.page='messages';S.activeChat=null;S.activeGroup=null;render()}
         else if(a==='new-group'){S.page='new-group';render()}
         else if(a==='back-group'){
-          if(window._groupRefresh){clearInterval(window._groupRefresh);window._groupRefresh=null}
+          stopGroupChatRefresh();
           S.activeGroup=null;S.page='messages';try{await loadGroups()}catch(e){}render()
         }
         else if(a==='show-group-members'){S.page='group-members';render()}
-        else if(a==='back-to-group-chat'){S.page='group-chat';render()}
+        else if(a==='back-to-group-chat'){S.page='group-chat';render();startGroupChatRefresh()}
         else if(a==='create-group'){
           var name=val('gname'), interest=val('ginterest');
           if(!name){toast('הכנס שם לקבוצה');return}
@@ -2118,6 +2191,7 @@ function bind(){
           try{history.pushState({page:'group-chat'},'','')}catch(x){}
           toast('הקבוצה נוצרה');
           render();
+          startGroupChatRefresh();
         }
         else if(a==='toggle-admins-only'){
           S.adminsOnly=!S.adminsOnly;
@@ -2277,6 +2351,8 @@ function bind(){
       }catch(e){}
       try{history.pushState({page:'group-chat'},'','')}catch(x){}
       render();
+      startGroupChatRefresh();
+      setTimeout(function(){var b=$('chat-messages');if(b)b.scrollTop=b.scrollHeight},50);
     });
   });
   document.querySelectorAll('[data-chat]').forEach(function(el){
@@ -2624,6 +2700,7 @@ function bind(){
     window._matchHistoryInit=true;
     window.addEventListener('popstate', function(){
       if(S.page==='chat'||S.page==='group-chat'||S.page==='group-members'||S.page==='manage-group'||S.page==='new-group'){
+        stopGroupChatRefresh();
         S.page='messages';
         S.activeChat=null;
         S.activeGroup=null;

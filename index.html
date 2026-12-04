@@ -1,0 +1,2640 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Match</title>
+<meta name="description" content="Match מחברת בין אנשים קרובים לפי תחומי עניין משותפים."/>
+<meta property="og:title" content="Match"/>
+<meta property="og:description" content="Match מחברת בין אנשים קרובים לפי תחומי עניין משותפים."/>
+<meta property="og:type" content="website"/>
+<meta property="og:locale" content="he_IL"/>
+<meta property="og:url" content="https://foundmatch.netlify.app/"/>
+<meta property="og:image" content="https://foundmatch.netlify.app/og.png"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Match"/>
+<meta name="twitter:description" content="Match מחברת בין אנשים קרובים לפי תחומי עניין משותפים."/>
+<meta name="twitter:image" content="https://foundmatch.netlify.app/og.png"/>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+<link rel="icon" href="/favicon.ico" sizes="any"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>tailwind.config={theme:{extend:{colors:{brand:{50:'#ecfdf5',100:'#d1fae5',500:'#10b981',600:'#047857',700:'#065f46'}}}}}</script>
+<style>body{font-family:system-ui,sans-serif}.toast{animation:t .3s ease,o .3s ease 2.2s forwards}@keyframes t{from{opacity:0;transform:translateY(12px)}}@keyframes o{to{opacity:0}}</style>
+<style>
+  input[type=range]{ -webkit-appearance:none; appearance:none; background:transparent; height:36px; }
+  input[type=range]::-webkit-slider-runnable-track{ height:6px; background:#d1fae5; border-radius:999px; }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; appearance:none; width:28px; height:28px; border-radius:50%; background:#047857; margin-top:-11px; box-shadow:0 1px 4px rgba(0,0,0,.2); }
+  input[type=range]::-moz-range-track{ height:6px; background:#d1fae5; border-radius:999px; }
+  input[type=range]::-moz-range-thumb{ width:28px; height:28px; border-radius:50%; background:#047857; border:none; }
+</style>
+</head>
+<body class="bg-gradient-to-b from-gray-50 to-white text-gray-900">
+<main id="app" class="min-h-screen max-w-lg mx-auto pb-10"><p class="p-8 text-center text-gray-400">טוען...</p></main>
+<div id="toast-root" class="fixed bottom-24 inset-x-0 z-[100] flex justify-center pointer-events-none px-4"></div>
+<script>
+(function(){
+var CATS=['ספורט','משחקים','משחקי Online','בילויים','תפילה','אמנות ותרבות','כלי נגינה','טכנולוגיה','טבע וחוץ','רכב ותחבורה','ים ואוויר'];
+var INTEREST_EMOJI={
+  // ספורט
+  'ריצה':'🏃','כדורגל':'⚽','כדורסל':'🏀','טניס':'🎾','שחייה':'🏊','אופניים':'🚴','יוגה':'🧘','פילאטיס':'🤸',
+  'אימון כוח':'🏋️','חדר כושר':'🏋️','מכון כושר':'🏋️','הליכה':'🚶','פאדל':'🎾','כושר בחוץ':'🌳','איגרוף':'🥊',
+  'אופני שטח':'🚵','אופני כביש':'🚴','פינג פונג':'🏓',
+  // טבע וחוץ
+  'כלבים':'🐕','חתולים':'🐱','גינון':'🌱','טיולים':'🥾','קמפינג':'⛺','דיג':'🎣','לרדת לגינה':'🌳',
+  // מוזיקה
+  'גיטרה':'🎸','פסנתר':'🎹','שירה':'🎤','תופים':'🥁','כינור':'🎻','חליל':'🪈','סקסופון':'🎷','חצוצרה':'🎺',
+  'אקורדיון':'🪗','עוד':'🪕','אורגן':'🎹','מפוחית':'🎵','שירה בציבור':'🎤',
+  // אמנות ותרבות
+  'צילום':'📷','ציור':'🎨','קריאה':'📚','כתיבה':'✍️','בישול':'👨‍🍳','אפייה':'🍰','ריקוד':'💃','קולנוע':'📽️',
+  // משחקים
+  'משחקי קופסה':'🎲','קלפים':'🃏','שחמט':'♟️','פוקר':'🎰','ברידג':'🃏','דמקה':'⚫','שש-בש':'🎲',
+  // משחקי Online
+  'FIFA':'⚽','קידוש':'🍷','משחקי מחשב':'💻','גיימינג':'🎮',
+  'Call of Duty':'🔫','Fortnite':'🎯','Minecraft':'🧱','GTA':'🚗','League of Legends':'⚔️',
+  'Counter Strike':'💣','Valorant':'🎯','Apex Legends':'🔫','PUBG':'🪂','Roblox':'🧱',
+  // בילויים
+  'יין':'🍷','בירה':'🍺','קפה':'☕','מסעדות':'🍽️','אוכל רחוב':'🥙','ברים':'🍺',
+  // תפילה
+  'מנחה':'📖','ערבית':'📖','שחרית':'📖','תפילת שבת':'📖','קבלת שבת':'📖','סליחות':'🧱',
+  // טכנולוגיה
+  'פיתוח':'💻',
+  // רכב ותחבורה
+  'נסיעה משותפת':'🚗','אופנוע':'🏍️','רכב':'🚙',
+  'אופנוע אספנות':'🏍️','אופנוע כביש':'🏍️','אופנוע שטח':'🏍️','ווספה':'🛵',
+  'רכב אספנות':'🚗','רכב ספורט':'🏎️','רכב שטח':'🚙',
+  // ים ואוויר
+  'ים':'🌊','גלישה':'🏄','סירות':'⛵','צלילה':'🤿',
+  'בירה בים':'🌊','גלישת גלים':'🏄','גלישת רוח':'🪁','טיסה':'✈️','מטקות':'🏓','סאפ':'🏄'
+};
+function getEmoji(name){return INTEREST_EMOJI[name]||'⭐'}
+var sb=null;
+var S={
+  page:'loading',session:null,profile:null,interests:[],selected:[],openCats:{},
+  authMode:'login',err:'',busy:false,people:[],matches:[],conversations:{},activeChat:null,viewing:null,inbox:[],unread:{},seenMsgIds:{},groups:[],activeGroup:null,groupMembers:[],groupUnread:{},
+  filterInterests:(function(){try{var s=localStorage.getItem('match_filter_ints');return s?JSON.parse(s):null}catch(e){return null}})(),filterAge:null,matchFilterOn:(function(){try{var s=localStorage.getItem('match_filter_on');return s?JSON.parse(s):null}catch(e){return null}})(),useLocation:localStorage.getItem('match_use_loc')==='1',
+  maxDistKm:localStorage.getItem('match_max_km')!==null?Number(localStorage.getItem('match_max_km')):3,
+  myLat:null,myLng:null,locStatus:'',ageDraft:'',
+  parentEmail:'',parentLink:'',showParentApproved:false,showContact:false,showSettings:false,showHelp:false,helpChat:[],
+  showTutorial:false,tutorialStep:1,showTerms:false,showPrivacy:false,showGmsgInfo:'',
+  heartFilter:null,genderFilter:null,gmsgRecipients:null,
+  cfgUrl:'https://chzrdsoaqwlikprvppmj.supabase.co',
+  cfgKey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNoenJkc29hcXdsaWtwcnZwcG1qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NDYyNDksImV4cCI6MjExMDIyMjI0OX0.xwZcDQ8DAtQlIz48OCqAeyYA2TACDlTW8NSIqa9mDpI'
+};
+var BUILTIN_URL=S.cfgUrl, BUILTIN_KEY=S.cfgKey;
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function val(id){var e=$(id);return e&&e.value!=null?String(e.value).trim():''}
+function showLoading(msg){
+  var el=document.createElement('div');
+  el.id='loading-overlay';
+  el.className='fixed inset-0 z-[300] bg-black/30 flex items-center justify-center';
+  el.innerHTML='<div class="bg-white rounded-2xl px-6 py-4 flex items-center gap-3 shadow-xl"><div class="w-5 h-5 border-2 border-brand-600 border-t-transparent rounded-full animate-spin"></div><span class="text-sm">'+esc(msg||'טוען...')+'</span></div>';
+  document.body.appendChild(el);
+}
+function hideLoading(){
+  var el=document.getElementById('loading-overlay');
+  if(el) el.remove();
+}
+function avatar(url, name, size){
+  size=size||12;
+  var cls='w-'+size+' h-'+size+' rounded-full bg-brand-100 flex items-center justify-center font-bold text-brand-700 flex-shrink-0 overflow-hidden';
+  var inner=url?'<img src="'+esc(url)+'" class="w-full h-full object-cover" alt=""/>':(name||'?').charAt(0);
+  return '<div class="'+cls+'">'+inner+'</div>';
+}
+function ageBadge(ag){return ag?'<span class="text-[11px] font-normal text-gray-400">'+esc(ageL(ag)||'')+'</span>':''}
+function interestTags(ids, max){
+  max=max||4;
+  return (ids||[]).slice(0,max).map(function(id){return '<span class="px-2 py-0.5 rounded-full text-xs bg-brand-50 text-brand-700">'+esc(iName(id))+'</span>'}).join('');
+}
+function toast(m){var r=$('toast-root');if(!r)return;var e=document.createElement('div');e.className='toast bg-gray-900 text-white text-sm px-5 py-3 rounded-full shadow-lg';e.textContent=m;r.appendChild(e);setTimeout(function(){try{e.remove()}catch(x){}},2600)}
+function getHelpAnswer(q){
+  q=(q||'').toLowerCase().trim();
+  if(!q) return 'שאל אותי משהו על האפליקציה';
+  
+  // פרופיל - בדיקה מוקדמת
+  if(q.indexOf('פרופיל')>=0||q.indexOf('תמונ')>=0||q.indexOf('עריכ')>=0||q.indexOf('פרט')>=0){
+    return 'עריכת פרופיל:\n\n1. לחץ על הפרופיל שלך במסך פרופיל\n2. עדכן:\n   • שם פרטי ומשפחה\n   • טלפון\n   • גיל\n   • מגדר\n   • מקום מגורים\n   • מקום עבודה\n   • העיר שגדלתי\n3. הוסף תמונה:\n   • מהגלריה\n   • צלם\n\nתחומי עניין נשמרים אוטומטית';
+  }
+  // מדריך כללי - רק אם שואלים במפורש
+  if(q.indexOf('מדריך')>=0||q.indexOf('איך משתמשים')>=0||q.indexOf('איך זה עובד')>=0||q.indexOf('התחל')>=0||q.indexOf('עזרה')>=0||q.indexOf('איך')>=0){
+    return 'תהליך השימוש באפליקציה:\n\n1. הרשמה\nכנס ל-https://foundmatch.netlify.app\nלחץ "הירשם" ומלא פרטים\n(ילדים: מחכים לאישור הורה)\n\n2. מסך פרופיל\nעדכן פרופיל ובחר תחומי עניין\n\n3. מסך התאמות\nמציאת חברים עם אותו תחום עניין\n• לחץ על תחום (לדוגמה: כדורגל)\n• סינון מתקדם: מרחק, גיל, מגדר, חברים\n• ♥ לסימון חבר\n• 📨 שלח הזמנה (Online או מתוזמן)\n\n4. מסך הודעות\n• תחום - צ\'אט מהזמנות (נמחק אחרי המפגש)\n• אישי - התכתבויות עם חברים (לא נמחק)\n• קבוצות - קבוצות קבועות (לא נמחק)';
+  }
+  // התחברות / הרשמה / סיסמה
+  if(q.indexOf('מתחבר')>=0||q.indexOf('הרשמ')>=0||q.indexOf('סיסמ')>=0||q.indexOf('כניס')>=0||q.indexOf('שכח')>=0){
+    return 'התחברות:\n1. כנס ל-https://foundmatch.netlify.app\n2. הזן אימייל וסיסמה\n3. לחץ "התחברות"\n\nהרשמה:\n1. לחץ "הירשם"\n2. מלא שם, אימייל וסיסמה (פעמיים)\n\nשכחת סיסמה?\nלחץ "שכחתי סיסמה" ותקבל מייל לאיפוס';
+  }
+  // תחומי עניין
+  if(q.indexOf('תחום')>=0||q.indexOf('עניין')>=0||q.indexOf('ספורט')>=0||q.indexOf('מוזיק')>=0){
+    return 'תחומי עניין:\n\nבפרופיל:\n1. לחץ על קטגוריה\n2. סמן תחומים\n3. נשמר אוטומטית\n\nבהתאמות:\nלחץ על תחום לסינון משתמשים עם אותו עניין';
+  }
+  // התאמות וסינון
+  if(q.indexOf('התאמ')>=0||q.indexOf('סינון')>=0||q.indexOf('מרחק')>=0||q.indexOf('גיל')>=0||q.indexOf('מגדר')>=0||q.indexOf('מיקום')>=0){
+    return 'מסך התאמות:\n\nמציאת חברים עם אותו תחום עניין\n\n1. לחץ על תחום (לדוגמה: כדורגל)\n   מציג משתמשים שבחרו כדורגל\n\n2. סינון מתקדם:\n   • מרחק - כמה ק"מ ממך (או ללא הגבלה)\n   • גיל - הכל / מבוגר / נער / ילד\n   • מגדר - הכל / זכר / נקבה\n   • חברים - הכל / חברים / לא חברים\n\n3. ♥ לסימון חבר\n   אחרי סימון אפשר לשלוח הודעה ישירות\n\n4. 📨 שלח הזמנה\n   Online (עכשיו) או מתוזמן (תאריך ושעה)';
+  }
+  // הזמנות
+  if(q.indexOf('הזמנ')>=0||q.indexOf('שלח')>=0){
+    return 'שליחת הזמנה:\n\n1. במסך התאמות, בחר תחום\n2. סנן לפי הצורך\n3. לחץ "📨 שלח הזמנה"\n4. בחר סוג:\n   • Online - לעכשיו, נמחק אחרי 24 שעות\n   • מתוזמן - בחר תאריך ושעה (לדוגמה: 01.01.2027 20:00)\n5. כתוב הודעה (לדוגמה: "מתאים לכם לקבוע משחק?")\n6. הסר משתמשים שלא רוצה להזמין\n7. לחץ "שלח"\n\nהצ\'אט יופיע ב"תחום" ויוסר אחרי המפגש';
+  }
+  // קבוצות
+  if(q.indexOf('קבוצ')>=0){
+    return 'קבוצות:\n\nסוגים:\n• תחום - קבוצות מהזמנות\n• קבוצת חברים - קבוצות ידניות\n\nפעולות:\n1. לחץ ⓘ לראות חברי הקבוצה\n2. לחץ 🗑️ למחיקה\n\nמחיקה אוטומטית:\n• Online - אחרי 24 שעות\n• מתוזמן - שעתיים אחרי הזמן';
+  }
+  // הודעות
+  if(q.indexOf('הודע')>=0||q.indexOf('צ\'אט')>=0||q.indexOf('צאט')>=0||q.indexOf('מסר')>=0||q.indexOf('טאב')>=0){
+    return 'מסך הודעות - 3 חלקים:\n\n1. תחום\n   צ\'אט עם מי ששלחת לו הזמנה והוא אישר\n   נמחק אחרי המפגש:\n   • מתוזמן - אחרי התאריך\n   • Online - אחרי 24 שעות\n\n2. אישי\n   התכתבויות עם חברים\n   לא נמחק (רק באופן יזום)\n\n3. קבוצות\n   קבוצות קבועות שיצרת\n   לא נמחק (רק באופן יזום)';
+  }
+  // חברים
+  if(q.indexOf('חבר')>=0||q.indexOf('לב')>=0||q.indexOf('♥')>=0){
+    return 'הוספת חבר:\n\n1. לחץ על ♥ ליד משתמש\n2. הלב יתמלא בירוק\n\nביטול:\nלחץ שוב על הלב\n\nסינון:\nבסינון מתקדם בחר:\n• חברים\n• לא חברים\n• הכל';
+  }
+  // מחיקה
+  if(q.indexOf('מחיק')>=0||q.indexOf('נמחק')>=0||q.indexOf('מחק')>=0){
+    return 'מחיקה:\n\nאוטומטית:\n• Online - אחרי 24 שעות\n• מתוזמן - שעתיים אחרי הזמן\n\nידנית:\nלחץ 🗑️ ליד הקבוצה או השיחה';
+  }
+  // פרופיל
+  if(q.indexOf('פרופיל')>=0||q.indexOf('תמונ')>=0||q.indexOf('פרט')>=0||q.indexOf('עריכ')>=0){
+    return 'עריכת פרופיל:\n\n1. לחץ על הפרופיל שלך\n2. עדכן:\n   • שם פרטי ומשפחה\n   • טלפון\n   • גיל\n   • מגדר\n   • מקום מגורים\n   • מקום עבודה\n   • העיר שגדלתי\n3. הוסף תמונה:\n   • מהגלריה\n   • צלם\n\nתחומי עניין נשמרים אוטומטית';
+  }
+  // התנתקות
+  if(q.indexOf('התנתק')>=0||q.indexOf('יציא')>=0){
+    return 'התנתקות:\n\n1. לך לפרופיל\n2. לחץ "התנתק"\n3. אשר בחלון שנפתח';
+  }
+  // אישור הורה (ילדים)
+  if(q.indexOf('הורה')>=0||q.indexOf('אישור')>=0||q.indexOf('ילד')>=0||q.indexOf('parent')>=0){
+    return 'אישור הורה (רק לילדים):\n\n• רק משתמשים בקבוצת גיל "ילד/ה" צריכים אישור הורה.\n• אחרי הרשמה נשלח קישור אישור (parent_approve) להורה.\n• ההורה לוחץ על הקישור ומאשר בעברית.\n• אחרי אישור החשבון נפתח לשימוש.\n• מעבר בין קבוצות גיל (או חזרה לילד) מאפס את האישור.\n\nבני נוער ומבוגרים לא צריכים אישור.';
+  }
+  // חסימת משתמש
+  if(q.indexOf('חסום')>=0||q.indexOf('חסימ')>=0||q.indexOf('block')>=0){
+    return 'חסימת משתמש:\n\n1. פתח את הפרופיל של המשתמש\n2. לחץ על "חסום"\n3. המשתמש ייעלם מרשימת ההתאמות שלך\n\nאפשר לבטל חסימה מאותו מקום.';
+  }
+  // תנאי שימוש ומדיניות פרטיות
+  if(q.indexOf('תנאי')>=0||q.indexOf('מדיניות')>=0||q.indexOf('פרטיות')>=0||q.indexOf('הסכמ')>=0){
+    return 'תנאי שימוש ומדיניות פרטיות:\n\nבהרשמה יש לאשר את תנאי השימוש ומדיניות הפרטיות.\n\nניתן לקרוא אותם בכל עת מהקישורים בהרשמה, או ישירות:\n• תנאי שימוש\n• מדיניות פרטיות\n\nהמסמכים מעודכנים לדצמבר 2026.';
+  }
+  // ברירת מחדל - תן עזרה כללית
+  return 'אפשר לשאול אותי על:\n\n• הרשמה והתחברות\n• עריכת פרופיל\n• תחומי עניין\n• מסך התאמות וסינון\n• שליחת הזמנה\n• הודעות (תחום / אישי / קבוצות)\n• חברים\n• מחיקה\n• התנתקות\n• אישור הורה (ילדים)\n• חסימת משתמש\n\nאו לחץ על "📖 מדריך" למעלה למדריך מלא.\n\nלא מצאת? שלח וואטסאפ:\nhttps://wa.me/972505729550';
+}
+function fmtTime(iso){
+  if(!iso)return '';
+  try{
+    var d=new Date(iso);
+    if(isNaN(d.getTime()))return '';
+    var now=new Date();
+    var pad=function(n){return n<10?'0'+n:n};
+    var time=pad(d.getHours())+':'+pad(d.getMinutes());
+    var sameDay=d.getDate()===now.getDate()&&d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();
+    if(sameDay)return time;
+    return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+time;
+  }catch(e){return ''}
+}
+function ageL(v){return v==='adult'?'מבוגר/ת':v==='teen'?'נער/ה':v==='child'?'ילד/ה':''}
+function nameOf(p){if(!p)return'משתמש';var n=((p.first_name||'')+' '+(p.last_name||'')).trim();return n||'משתמש'}
+function iName(id){for(var i=0;i<S.interests.length;i++)if(S.interests[i].id===id)return S.interests[i].name;return ''}
+function client(){if(!S.cfgUrl||!S.cfgKey)return null;try{return window.supabase.createClient(S.cfgUrl,S.cfgKey)}catch(e){return null}}
+function adminConfigOn(){
+  try{return new URLSearchParams(location.search).get('supabase_config')==='1'}catch(e){return false}
+}
+function isMinorGroup(ag){return ag==='child'}
+function minorNeedsApproval(p){return !!(p&&isMinorGroup(p.age_group)&&p.parent_approved!==true)}
+function parentTokenStorageKey(){return 'match_parent_token_'+(S.session&&S.session.user?S.session.user.id:'')}
+function newParentToken(){
+  var bytes=new Uint8Array(32);
+  if(!window.crypto||!crypto.getRandomValues) throw new Error('אין תמיכה ביצירת מפתח מאובטח');
+  crypto.getRandomValues(bytes);
+  var hex='';
+  for(var i=0;i<bytes.length;i++){var h=bytes[i].toString(16);hex+=(h.length===1?'0'+h:h)}
+  return hex;
+}
+function rememberParentToken(token){
+  S.parentTokenRaw=token||'';
+  try{
+    if(token) localStorage.setItem(parentTokenStorageKey(), token);
+    else localStorage.removeItem(parentTokenStorageKey());
+  }catch(e){}
+  if(S.profile) S.profile.parent_token=token||'';
+  S.parentLink=token?(location.origin+location.pathname+'?parent_approve='+encodeURIComponent(token)):'';
+}
+function recallParentToken(){
+  if(S.parentTokenRaw) return S.parentTokenRaw;
+  try{S.parentTokenRaw=localStorage.getItem(parentTokenStorageKey())||''}catch(e){S.parentTokenRaw=''}
+  if(S.parentTokenRaw) rememberParentToken(S.parentTokenRaw);
+  return S.parentTokenRaw||'';
+}
+function stripProtectedProfileFields(fields){
+  var copy={};
+  Object.keys(fields||{}).forEach(function(k){
+    if(k==='parent_approved'||k==='parent_token'||k==='parent_token_hash') return;
+    copy[k]=fields[k];
+  });
+  return copy;
+}
+var VAPID_PUBLIC_KEY='BMVnUPfDImIG2TS6JFmjZtqRkub5X5lmoUoZgMHowflV_nfkO012ismJxHJZIm4NxD3zmCWhzD8jeGo55MKzJ_o';
+function urlBase64ToUint8Array(base64String){
+  var padding='='.repeat((4-base64String.length%4)%4);
+  var base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
+  var raw=atob(base64);
+  var out=new Uint8Array(raw.length);
+  for(var i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i);
+  return out;
+}
+async function registerServiceWorker(){
+  if(!('serviceWorker' in navigator)) return null;
+  try{return await navigator.serviceWorker.register('sw.js')}catch(e){console.log('sw',e);return null}
+}
+async function syncPushSubscription(opts){
+  opts=opts||{};
+  if(!sb||!S.session) return;
+  if(!('PushManager' in window)||typeof Notification==='undefined') return;
+  try{
+    var reg=await registerServiceWorker();
+    if(!reg) return;
+    var perm=Notification.permission;
+    if(perm!=='granted'){
+      if(!opts.prompt||perm==='denied') return;
+      perm=await Notification.requestPermission();
+    }
+    if(perm!=='granted') return;
+    var sub=await reg.pushManager.getSubscription();
+    if(!sub){
+      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+    }
+    var saved=await sb.from('push_subscriptions').upsert({
+      user_id:S.session.user.id,
+      subscription:sub.toJSON(),
+      updated_at:new Date().toISOString()
+    },{onConflict:'user_id'});
+    if(saved.error) throw saved.error;
+    if(opts.prompt) toast('התראות הופעלו');
+  }catch(e){console.log('push setup',e);if(opts.prompt) toast('לא הצלחנו להפעיל התראות')}
+}
+async function issueParentApproval(email){
+  var token=newParentToken();
+  var r=await sb.rpc('request_parent_approval',{p_token:token,p_email:email});
+  if(r.error) throw r.error;
+  rememberParentToken(token);
+  if(S.profile){S.profile.parent_email=email;S.profile.parent_approved=false}
+  return token;
+}
+async function loadBlockedIds(){
+  S.blockedIds=S.blockedIds||{};
+  if(!S.session||!sb) return;
+  try{
+    var uid=S.session.user.id;
+    var r=await sb.from('blocks').select('blocker_id,blocked_id').or('blocker_id.eq.'+uid+',blocked_id.eq.'+uid);
+    if(r.error){console.log('blocks', r.error.message);return}
+    var map={};
+    (r.data||[]).forEach(function(b){
+      if(b.blocker_id&&b.blocker_id!==uid) map[b.blocker_id]=1;
+      if(b.blocked_id&&b.blocked_id!==uid) map[b.blocked_id]=1;
+    });
+    S.blockedIds=map;
+  }catch(e){console.log('blocks', e)}
+}
+function isBlockedUser(id){return !!(S.blockedIds&&S.blockedIds[id])}
+
+async function boot(){
+  await registerServiceWorker();
+  if(!adminConfigOn()){
+    try {
+      localStorage.removeItem('match_sb_url');
+      localStorage.removeItem('match_sb_key');
+    } catch (e) {}
+  } else {
+    try{
+      var savedUrl=localStorage.getItem('match_sb_url');
+      var savedKey=localStorage.getItem('match_sb_key');
+      if(savedUrl) S.cfgUrl=savedUrl;
+      if(savedKey) S.cfgKey=savedKey;
+    }catch(e){}
+  }
+  sb=client();
+  var parentToken='';
+  try{parentToken=new URLSearchParams(location.search).get('parent_approve')||''}catch(e){}
+  if(parentToken){
+    S.parentApproveToken=parentToken;
+    S.page='parent-approve';
+    S.parentApproveState='confirm';
+    S.err='';
+    render();
+    return;
+  }
+  if(!sb){S.page=adminConfigOn()?'setup':'auth';S.err='לא ניתן להתחבר לשרת';render();return}
+  try{
+    // טיפול בקישור אימות מייל / magic link (tokens ב-URL)
+    var hash=location.hash||'';
+    var search=location.search||'';
+    if(hash.indexOf('access_token')>=0||hash.indexOf('type=signup')>=0||hash.indexOf('type=recovery')>=0||search.indexOf('code=')>=0){
+      // supabase-js קולט אוטומטית מ-hash; נחכה רגע ל-session
+      await new Promise(function(r){setTimeout(r,300)});
+      var exp=await sb.auth.getSession();
+      if(exp.data&&exp.data.session){
+        S.session=exp.data.session;
+        // נקה את ה-hash מהכתובת
+        try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+        await afterLogin();
+        return;
+      }
+      // אין session – עבור למסך התחברות
+      try{history.replaceState(null,'',location.pathname)}catch(e){}
+      S.page='auth';
+      S.authMode='login';
+      S.err='המייל אומת. אפשר להתחבר עכשיו';
+      render();
+      return;
+    }
+    var res=await sb.auth.getSession();
+    S.session=res.data&&res.data.session?res.data.session:null;
+    if(!S.session){S.page='auth';render();return}
+    await afterLogin();
+  }catch(e){S.page='auth';S.err=e.message||'שגיאת חיבור';render()}
+}
+
+async function afterLogin(){
+  S.busy=true;render();
+  try{
+    await ensureProfile();
+    await loadInterests();
+    await loadMyInterests();
+    loadUnread();
+    startMsgRealtime();
+    // אתחול מזהה הודעה אחרונה כדי לא לסמן ישנות כחדשות
+    try{
+      var initR=await sb.from('messages').select('id').or('from_user.eq.'+S.session.user.id+',to_user.eq.'+S.session.user.id).order('id',{ascending:false}).limit(1);
+      if(initR.data&&initR.data[0]) lastSeenMsgId=initR.data[0].id;
+    }catch(e){}
+    try{
+      var gInit=await sb.from('group_messages').select('id').order('id',{ascending:false}).limit(1);
+      if(gInit.data&&gInit.data[0]) lastGroupMsgId=gInit.data[0].id;
+    }catch(e){}
+    startMsgPolling();
+    var askPush=!!S.promptPushAfterLogin;
+    S.promptPushAfterLogin=false;
+    if(minorNeedsApproval(S.profile)){
+      syncPushSubscription({prompt:false});
+      recallParentToken();
+      S.page='waiting-parent';
+      S.busy=false;render();return;
+    }
+    syncPushSubscription({prompt:askPush});
+    if(S.profile.age_group==='child'&&S.profile.parent_approved===true){
+      var okKey='match_parent_ok_'+S.session.user.id;
+      if(!localStorage.getItem(okKey)){
+        S.showParentApproved=true;
+      }
+    }
+    if(!S.profile || (!S.profile.age_group && !S.profile.first_name && !S.profile.id)){S.page='onboarding-interests'}
+    else{S.page='matches';await loadPeople();await loadMatches();try{await loadInbox();await loadGroups();await cleanExpiredGroups()}catch(e){}}
+    // עדכון מיקום שקט בכניסה
+    if(navigator.geolocation && S.useLocation){
+      navigator.geolocation.getCurrentPosition(function(pos){
+        S.myLat=pos.coords.latitude;S.myLng=pos.coords.longitude;
+        saveProfile({lat:S.myLat,lng:S.myLng}).then(function(){loadPeople().then(function(){if(S.page==='discover')render()})}).catch(function(){});
+      },function(){},{enableHighAccuracy:false,timeout:8000,maximumAge:60000});
+    }
+  }catch(e){toast(e.message||'שגיאה');S.page='onboarding-interests'}
+  S.busy=false;render();
+}
+
+async function ensureProfile(){
+  var uid=S.session.user.id;
+  var r=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();
+  if(r.error)throw r.error;
+  if(!r.data){
+    var meta=S.session.user.user_metadata||{};
+    var ins=await sb.from('profiles').insert({id:uid,first_name:meta.first_name||'',last_name:meta.last_name||''}).select('*').single();
+    if(ins.error)throw ins.error;
+    S.profile=ins.data;
+  }else S.profile=r.data;
+  S.savedAgeGroup=(S.profile&&S.profile.age_group)||'';
+  if(S.profile.lat!=null){S.myLat=S.profile.lat;S.myLng=S.profile.lng}
+}
+
+async function loadInterests(){
+  var r=await sb.from('interests').select('id,name,category').order('category').order('name');
+  if(r.error)throw r.error;
+  S.interests=r.data||[];
+}
+async function loadMyInterests(){
+  var r=await sb.from('user_interests').select('interest_id').eq('user_id',S.session.user.id);
+  if(r.error)throw r.error;
+  S.selected=(r.data||[]).map(function(x){return x.interest_id});
+}
+async function saveMyInterests(){
+  var uid=S.session.user.id;
+  await sb.from('user_interests').delete().eq('user_id',uid);
+  if(S.selected.length){
+    var rows=S.selected.map(function(id){return{user_id:uid,interest_id:id}});
+    var r=await sb.from('user_interests').insert(rows);
+    if(r.error)throw r.error;
+  }
+}
+async function saveProfile(fields){
+  fields=stripProtectedProfileFields(fields);
+  fields.updated_at=new Date().toISOString();
+  var uid=S.session.user.id;
+  var r=await sb.from('profiles').update(fields).eq('id',uid).select('*').single();
+  if(r.error){
+    // נסיון upsert אם אין שורה
+    var u=await sb.from('profiles').upsert(Object.assign({id:uid},fields)).select('*').single();
+    if(u.error)throw u.error;
+    S.profile=u.data;
+    S.savedAgeGroup=(S.profile&&S.profile.age_group)||'';
+    return;
+  }
+  if(!r.data){
+    var again=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();
+    if(again.error)throw again.error;
+    S.profile=again.data;
+  }else S.profile=r.data;
+  S.savedAgeGroup=(S.profile&&S.profile.age_group)||'';
+}
+
+function hav(a,b,c,d){var R=6371000,t=function(x){return x*Math.PI/180};var dLat=t(c-a),dLng=t(d-b);var x=Math.sin(dLat/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function distT(m){if(m==null)return'';return m<1000?Math.round(m)+" מ'":(m/1000).toFixed(1)+' ק"מ'}
+function score(ids){var sh=0;for(var i=0;i<ids.length;i++)if(S.selected.indexOf(ids[i])>=0)sh++;if(!S.selected.length)return sh>0?40:0;return Math.min(99,Math.round((sh/S.selected.length)*85+sh*5))}
+
+async function loadStats(){
+  S.stats=S.stats||{};
+  try{
+    var allProfiles=await sb.from('profiles').select('id,first_name,last_name,age_group,gender');
+    var profiles=allProfiles.data||[];
+    S.stats.totalUsers=profiles.length;
+    S.stats.allUsers=profiles.map(function(p){return{id:p.id,name:((p.first_name||'')+' '+(p.last_name||'')).trim()||'משתמש'}});
+    var msgs=await sb.from('messages').select('id,from_user,to_user');
+    S.stats.totalMessages=(msgs.data||[]).length;
+    S.stats.messageSenders={};
+    (msgs.data||[]).forEach(function(m){S.stats.messageSenders[m.from_user]=(S.stats.messageSenders[m.from_user]||0)+1});
+    var groups=await sb.from('groups').select('id,name');
+    S.stats.totalGroups=(groups.data||[]).length;
+    S.stats.groupList=(groups.data||[]).map(function(g){return g.name||'קבוצה'});
+    var matches=await sb.from('matches').select('from_user,to_user');
+    S.stats.totalMatches=(matches.data||[]).length;
+    S.stats.matchPairs=(matches.data||[]).map(function(m){return{from:m.from_user,to:m.to_user}});
+    var uniqueSenders={};
+    (msgs.data||[]).forEach(function(m){uniqueSenders[m.from_user]=1});
+    S.stats.activeUserIds=Object.keys(uniqueSenders);
+    S.stats.activeUsers=S.stats.activeUserIds.length;
+    var interests=await sb.from('user_interests').select('user_id,interest_id');
+    var intUsers={};
+    (interests.data||[]).forEach(function(r){if(!intUsers[r.interest_id])intUsers[r.interest_id]=[];intUsers[r.interest_id].push(r.user_id)});
+    var intList=await sb.from('interests').select('id,name,category');
+    S.stats.byInterest=(intList.data||[]).map(function(i){return{id:i.id,name:i.name,category:i.category,count:(intUsers[i.id]||[]).length,userIds:intUsers[i.id]||[]}}).sort(function(a,b){return b.count-a.count});
+    var ageUsers={};
+    profiles.forEach(function(p){var a=p.age_group||'לא צוין';if(!ageUsers[a])ageUsers[a]=[];ageUsers[a].push(p.id)});
+    S.stats.byAge=ageUsers;
+    var genderUsers={};
+    profiles.forEach(function(p){var g=p.gender||'לא צוין';if(!genderUsers[g])genderUsers[g]=[];genderUsers[g].push(p.id)});
+    S.stats.byGender=genderUsers;
+    S.stats.userMap={};
+    profiles.forEach(function(p){S.stats.userMap[p.id]=((p.first_name||'')+' '+(p.last_name||'')).trim()||'משתמש'});
+  }catch(e){console.log('stats error',e)}
+  render();
+}
+async function loadPeople(){
+  var uid=S.session.user.id;
+  await loadBlockedIds();
+  var pr=await sb.from('profiles').select('*').neq('id',uid);
+  if(pr.error)throw pr.error;
+  var ui=await sb.from('user_interests').select('user_id,interest_id');
+  var map={};
+  (ui.data||[]).forEach(function(r){if(!map[r.user_id])map[r.user_id]=[];map[r.user_id].push(r.interest_id)});
+  S.people=(pr.data||[]).filter(function(p){return !isBlockedUser(p.id)}).map(function(p){
+    var ints=map[p.id]||[];
+    var shared=ints.filter(function(id){return S.selected.indexOf(id)>=0});
+    var distance=null;
+    if(S.myLat!=null&&S.myLng!=null&&p.lat!=null&&p.lng!=null)distance=hav(S.myLat,S.myLng,p.lat,p.lng);
+    return{id:p.id,name:nameOf(p),neighborhood:p.neighborhood||'',ageGroup:p.age_group,interests:ints,shared:shared,score:score(ints),distance:distance,lat:p.lat,lng:p.lng,bio:p.bio||'',photo_url:p.photo_url||'',phone:p.phone||'',workplace:p.workplace||'',hometown:p.hometown||'',gender:p.gender||''};
+  });
+}
+function getFilteredUsers(){
+  var uid=S.session.user.id;
+  var matchedIds={};
+  S.matches.forEach(function(m){
+    var other=String(m.from_user)===String(uid)?m.to_user:m.from_user;
+    matchedIds[String(other)]=true;
+  });
+  var users=getUsers().slice();
+  var af=S.filterAge==='off'?null:(S.filterAge||(S.profile&&S.profile.age_group)||null);
+  if(af) users=users.filter(function(u){return u.ageGroup===af});
+  if(S.maxDistKm!=null && S.maxDistKm<20){
+    users=users.filter(function(u){return u.distance!=null && u.distance<=S.maxDistKm*1000});
+  }
+  if(S.filterInterests && S.filterInterests.length){
+    users=users.filter(function(u){return u.interests.some(function(id){return S.filterInterests.indexOf(id)>=0})});
+  }
+  if(S.heartFilter==='liked') users=users.filter(function(u){return !!matchedIds[String(u.id)]});
+  else if(S.heartFilter==='not') users=users.filter(function(u){return !matchedIds[String(u.id)]});
+  if(S.genderFilter) users=users.filter(function(u){return u.gender===S.genderFilter});
+  return users;
+}
+function getUsers(){
+  var list=S.people.slice();
+  if(S.selected.length)list=list.filter(function(u){return u.score>0||u.shared.length>0});
+  var af=S.filterAge==='off'?null:(S.filterAge||(S.profile&&S.profile.age_group)||null);
+  if(af)list=list.filter(function(u){return u.ageGroup===af});
+  if(S.filterInterest)list=list.filter(function(u){return u.interests.indexOf(S.filterInterest)>=0});
+  if(S.useLocation&&S.myLat!=null){
+    var maxM = (S.maxDistKm==null||S.maxDistKm>=20)?Infinity:(S.maxDistKm*1000);
+    list=list.filter(function(u){
+      if(u.distance==null)return true;
+      return u.distance<=maxM;
+    });
+  }
+  list.sort(function(a,b){if(b.score!==a.score)return b.score-a.score;return (a.distance==null?1e15:a.distance)-(b.distance==null?1e15:b.distance)});
+  return list;
+}
+async function loadMatches(){
+  var uid=S.session.user.id;
+  await loadBlockedIds();
+  var r=await sb.from('matches').select('*').or('from_user.eq.'+uid+',to_user.eq.'+uid);
+  if(r.error)throw r.error;
+  S.matches=(r.data||[]).filter(function(m){
+    var other=String(m.from_user)===String(uid)?m.to_user:m.from_user;
+    return !isBlockedUser(other);
+  });
+}
+function isMatched(oid){var uid=S.session.user.id;return S.matches.some(function(m){return(m.from_user===uid&&m.to_user===oid)||(m.to_user===uid&&m.from_user===oid)})}
+async function sendMatch(toId){
+  var r=await sb.from('matches').insert({from_user:S.session.user.id,to_user:toId,status:'accepted'});
+  if(r.error&&r.error.code!=='23505')throw r.error;
+  await loadMatches();
+}
+var msgChannel=null;
+function loadUnread(){
+  try{S.unread=JSON.parse(localStorage.getItem('match_unread')||'{}')||{}}catch(e){S.unread={}}
+}
+function saveUnread(){
+  try{localStorage.setItem('match_unread',JSON.stringify(S.unread||{}))}catch(e){}
+}
+function markRead(oid){
+  if(!oid)return;
+  S.unread[oid]=0;
+  Object.keys(S.unread).forEach(function(k){if(!S.unread[k])delete S.unread[k]});
+  saveUnread();
+}
+function clearAllUnread(){
+  S.unread={};
+  saveUnread();
+}
+function addUnread(oid, msgId){
+  if(S.page==='chat'&&S.activeChat===oid)return;
+  if(msgId){
+    if(S.seenMsgIds[msgId]) return;
+    S.seenMsgIds[msgId]=1;
+  }
+  S.unread[oid]=(S.unread[oid]||0)+1;
+  saveUnread();
+}
+function playNotifySound(){
+  try{
+    var ctx=new (window.AudioContext||window.webkitAudioContext)();
+    if(ctx.state==='suspended') ctx.resume();
+    function beep(freq, start, dur){
+      var o=ctx.createOscillator();
+      var g=ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value=freq;
+      o.type='square';
+      g.gain.setValueAtTime(0.6, ctx.currentTime+start);
+      g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime+start+dur);
+      o.start(ctx.currentTime+start);
+      o.stop(ctx.currentTime+start+dur);
+    }
+    beep(880, 0, 0.15);
+    beep(1175, 0.18, 0.2);
+  }catch(e){}
+}
+function notifyBrowser(title,body){
+  try{
+    if(typeof Notification==='undefined') return;
+    if(Notification.permission!=='granted') return;
+    new Notification(title,{body:body,tag:'match-msg',icon:'/favicon.ico'});
+  }catch(e){console.log('notify error',e)}
+}
+function stopMsgRealtime(){
+  if(msgChannel){
+    try{sb.removeChannel(msgChannel)}catch(e){}
+    msgChannel=null;
+  }
+}
+
+var msgPollTimer=null;
+var lastSeenMsgId=0;
+var lastGroupMsgId=0;
+function startMsgPolling(){
+  if(msgPollTimer) clearInterval(msgPollTimer);
+  msgPollTimer=setInterval(async function(){
+    if(!S.session||!sb) return;
+    try{
+      var uid=S.session.user.id;
+      var r=await sb.from('messages').select('id,from_user,to_user,body,created_at')
+        .or('from_user.eq.'+uid+',to_user.eq.'+uid)
+        .order('id',{ascending:false})
+        .limit(30);
+      if(r.error||!r.data) return;
+      var newest=r.data[0]?r.data[0].id:0;
+      var hadNew=false;
+      if(newest>lastSeenMsgId){
+        r.data.forEach(function(m){
+          if(m.id<=lastSeenMsgId) return;
+          if(m.from_user!==uid){
+            var other=m.from_user;
+            // אם לא בתוך הצ'אט הזה - סמן כלא נקרא
+            if(!(S.page==='chat'&&S.activeChat===other)){
+              addUnread(other, m.id);
+              hadNew=true;
+            }
+          }
+        });
+        lastSeenMsgId=newest;
+      }
+      // בדיקת הודעות קבוצה חדשות
+      var gr=await sb.from('group_messages').select('id,group_id,from_user,body').order('id',{ascending:false}).limit(10);
+      if(gr.data&&gr.data.length){
+        var newestG=gr.data[0].id;
+        if(newestG>lastGroupMsgId&&lastGroupMsgId>0){
+          gr.data.forEach(function(m){
+            if(m.id<=lastGroupMsgId)return;
+            if(m.from_user!==S.session.user.id){
+              if(!(S.page==='group-chat'&&S.activeGroup==m.group_id)){
+                S.groupUnread[m.group_id]=(S.groupUnread[m.group_id]||0)+1;
+                toast('הודעה חדשה בקבוצה');
+                notifyBrowser('הודעה בקבוצה', m.body||'הודעה חדשה');
+              }
+            }
+          });
+        }
+        lastGroupMsgId=newestG;
+      }
+      var prevInboxLen=S.inbox.length;
+      await loadInbox();
+      await loadGroups();
+      if(S.page==='chat'&&S.activeChat){
+        var prevLen=(S.conversations[S.activeChat]||[]).length;
+        await loadMessages(S.activeChat);
+        if((S.conversations[S.activeChat]||[]).length>prevLen){
+          setTimeout(function(){var b=$('chat-messages');if(b)b.scrollTop=b.scrollHeight},30);
+        }
+      }
+      // רענון רק אם יש שינוי אמיתי ואין חלון פתוח
+      if((hadNew||S.inbox.length!==prevInboxLen) && !S.viewing && !S.showReport && !S.showLogoutConfirm) render();
+    }catch(e){}
+  }, 20000);
+}
+
+function startMsgRealtime(){
+  stopMsgRealtime();
+  if(!sb||!S.session)return;
+  var uid=S.session.user.id;
+  msgChannel=sb.channel('messages-all')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},async function(payload){
+      var m=payload.new;if(!m)return;
+      if(m.from_user!==uid&&m.to_user!==uid)return;
+      var other=m.from_user===uid?m.to_user:m.from_user;
+      if(!S.conversations[other])S.conversations[other]=[];
+      var exists=S.conversations[other].some(function(x){return String(x.at)===String(m.created_at)&&x.text===m.body});
+      if(!exists){
+        S.conversations[other].push({from:m.from_user===uid?'me':'them',text:m.body,at:m.created_at,id:m.id,readAt:m.read_at||null});
+      }
+      if(m.from_user!==uid){
+        addUnread(other, m.id);
+        var who='הודעה חדשה';
+        for(var i=0;i<S.people.length;i++)if(S.people[i].id===other){who=S.people[i].name;break}
+        toast(who+': '+m.body);
+        playNotifySound();
+        notifyBrowser(who,m.body);
+        try{
+          fetch(S.cfgUrl+'/functions/v1/send-push',{
+            method:'POST',
+            headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.cfgKey},
+            body:JSON.stringify({user_id:uid,title:who,body:m.body||'הודעה חדשה'})
+          }).catch(function(){});
+        }catch(e){}
+      }
+      try{await loadInbox();await loadGroups()}catch(e){}
+      if(S.page==='chat'&&S.activeChat===other){
+        markRead(other);
+      }
+      render();
+      if(S.page==='chat'){
+        setTimeout(function(){var b=$('chat-messages');if(b)b.scrollTop=b.scrollHeight},40);
+      }
+    })
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages'},async function(payload){
+      var m=payload.new;if(!m||!m.read_at)return;
+      if(m.from_user!==uid&&m.to_user!==uid)return;
+      var other=m.from_user===uid?m.to_user:m.from_user;
+      if(S.conversations[other]){
+        for(var i=0;i<S.conversations[other].length;i++){
+          if(S.conversations[other][i].id===m.id){
+            S.conversations[other][i].readAt=m.read_at;
+            break;
+          }
+        }
+      }
+      if(S.page==='chat'&&S.activeChat===other) render();
+    })
+    .subscribe();
+}
+async function loadMessages(oid){
+  var uid=S.session.user.id;
+  var r=await sb.from('messages').select('*')
+    .or('and(from_user.eq.'+uid+',to_user.eq.'+oid+'),and(from_user.eq.'+oid+',to_user.eq.'+uid+')')
+    .order('created_at',{ascending:true});
+  if(r.error)throw r.error;
+  S.conversations[oid]=(r.data||[]).map(function(m){
+    return {
+      from:m.from_user===uid?'me':'them',
+      text:m.body,
+      at:m.created_at,
+      id:m.id,
+      readAt:m.read_at||null
+    };
+  });
+  // mark messages from the other person as read
+  try{
+    var upd=await sb.from('messages')
+      .update({read_at:new Date().toISOString()})
+      .eq('from_user',oid)
+      .eq('to_user',uid)
+      .is('read_at',null);
+    if(upd.error) console.log('read update error', upd.error);
+    // re-fetch after marking so local state is accurate
+    var r2=await sb.from('messages').select('*')
+      .or('and(from_user.eq.'+uid+',to_user.eq.'+oid+'),and(from_user.eq.'+oid+',to_user.eq.'+uid+')')
+      .order('created_at',{ascending:true});
+    if(!r2.error){
+      S.conversations[oid]=(r2.data||[]).map(function(m){
+        return {
+          from:m.from_user===uid?'me':'them',
+          text:m.body,
+          at:m.created_at,
+          id:m.id,
+          readAt:m.read_at||null
+        };
+      });
+    }
+  }catch(e){console.log(e)}
+  markRead(oid);
+}
+
+async function cleanExpiredGroups(){
+  if(!S.groups||!S.groups.length)return;
+  var now=Date.now();
+  for(var i=0;i<S.groups.length;i++){
+    var g=S.groups[i];
+    if(!g.name||g.name.indexOf(' · ')<0)continue;
+    var parts=g.name.split(' · ');
+    var datePart=parts[1]||'';
+    var isOnline=!datePart.match(/\d{1,2}:\d{2}/);
+    var shouldDelete=false;
+    if(isOnline){
+      // חלץ תאריך מהשם (פורמט: dd.mm.yyyy או dd/mm/yyyy)
+      var dm=datePart.match(/(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+      if(dm){
+        var created=new Date(dm[3],dm[2]-1,dm[1]).getTime();
+        if(now-created>24*60*60*1000)shouldDelete=true;
+      }
+    } else {
+      var m=datePart.match(/(\d{1,2})[./](\d{1,2})[./](\d{4})\s*(\d{1,2}):(\d{2})/);
+      if(m){
+        var d=new Date(m[3],m[2]-1,m[1],m[4],m[5]);
+        if(now>d.getTime()+2*60*60*1000)shouldDelete=true;
+      }
+    }
+    if(shouldDelete){
+      try{
+        await sb.from('group_members').delete().eq('group_id',g.id);
+        await sb.from('group_messages').delete().eq('group_id',g.id);
+        await sb.from('groups').delete().eq('id',g.id);
+      }catch(e){}
+    }
+  }
+}
+async function loadGroups(){
+  if(!S.session) return;
+  var uid=S.session.user.id;
+  var r=await sb.from('group_members').select('group_id,role,groups(id,name,interest_name,created_by,created_at)').eq('user_id',uid);
+  if(r.error) return;
+  S.groups=(r.data||[]).map(function(x){
+    var g=x.groups||{};
+    return {id:g.id,name:g.name,interest:g.interest_name||'',createdBy:g.created_by,role:x.role,isAdmin:g.created_by===uid,created_at:g.created_at};
+  });
+}
+async function loadGroupMessages(gid){
+  var r=await sb.from('group_messages').select('*').eq('group_id',gid).order('created_at',{ascending:true});
+  if(r.error) return [];
+  var uid=S.session.user.id;
+  var msgs=(r.data||[]).map(function(m){
+    return {
+      from:m.from_user===uid?'me':'them',
+      text:m.body,
+      at:m.created_at,
+      fromId:m.from_user,
+      id:m.id,
+      readAt:m.read_at||null
+    };
+  });
+  // mark messages from others as read
+  try{
+    var upd=await sb.from('group_messages')
+      .update({read_at:new Date().toISOString()})
+      .eq('group_id',gid)
+      .neq('from_user',uid)
+      .is('read_at',null);
+    if(upd.error) console.log('group read update error', upd.error);
+  }catch(e){console.log(e)}
+  return msgs;
+}
+async function loadGroupMembers(gid){
+  var r=await sb.from('group_members').select('user_id,role,profiles(first_name,last_name,age_group,photo_url)').eq('group_id',gid);
+  if(r.error) return [];
+  return (r.data||[]).map(function(x){
+    var p=x.profiles||{};
+    return {id:x.user_id,name:((p.first_name||'')+' '+(p.last_name||'')).trim()||'משתמש',role:x.role,ageGroup:p.age_group||'',photo_url:p.photo_url||''};
+  });
+}
+
+async function loadInbox(){
+  var uid=S.session.user.id;
+  var r=await sb.from('messages').select('*')
+    .or('from_user.eq.'+uid+',to_user.eq.'+uid)
+    .order('created_at',{ascending:false})
+    .limit(200);
+  if(r.error) return;
+  var map={};
+  (r.data||[]).forEach(function(m){
+    var other=m.from_user===uid?m.to_user:m.from_user;
+    if(!map[other]){
+      map[other]={oid:other,last:m.body,at:m.created_at,fromMe:m.from_user===uid};
+    }
+    if(!S.conversations[other])S.conversations[other]=[];
+  });
+  // attach names from people / matches
+  var newInbox=Object.keys(map).map(function(oid){
+    var row=map[oid];
+    var name='משתמש',hood='',ag='',photo='';
+    for(var i=0;i<S.people.length;i++)if(S.people[i].id===oid){name=S.people[i].name;hood=S.people[i].neighborhood||'';ag=ageL(S.people[i].ageGroup)||'';photo=S.people[i].photo_url||'';break}
+    return{oid:oid,name:name,neighborhood:hood,last:row.last,at:row.at,fromMe:row.fromMe,unread:S.unread[oid]||0,ageLabel:ag,photo_url:photo};
+  });
+  newInbox.sort(function(a,b){return new Date(b.at)-new Date(a.at)});
+  if(newInbox.length||!S.inbox.length) S.inbox=newInbox;
+}
+async function deleteConversation(oid){
+  if(!oid||!S.session)return;
+  if(!confirm('למחוק את כל ההודעות עם המשתמש הזה?'))return;
+  var uid=S.session.user.id;
+  // מחיקת הודעות בשני הכיוונים
+  var r1=await sb.from('messages').delete().eq('from_user',uid).eq('to_user',oid);
+  var r2=await sb.from('messages').delete().eq('from_user',oid).eq('to_user',uid);
+  if(r1.error)throw r1.error;
+  if(r2.error)throw r2.error;
+  delete S.conversations[oid];
+  if(S.unread){delete S.unread[oid];saveUnread()}
+  await loadInbox();
+  if(S.activeChat===oid){S.activeChat=null;S.page='messages'}
+  toast('השיחה נמחקה');
+  render();
+}
+async function sendMsg(){
+  var input=$('chat-input');var text=input&&input.value?String(input.value).trim():'';
+  if(!text||!S.activeChat){toast('כתוב הודעה קודם');return}
+  showLoading('שולח...');
+  var r=await sb.from('messages').insert({from_user:S.session.user.id,to_user:S.activeChat,body:text});
+  hideLoading();
+  if(r.error){
+    toast(r.error.message||'שגיאה בשליחה');
+    console.error(r.error);
+    return;
+  }
+  if(input)input.value='';
+  await loadMessages(S.activeChat);
+  try{await loadInbox();await loadGroups()}catch(e){}
+  render();
+  setTimeout(function(){
+    var b=$('chat-messages');
+    if(b)b.scrollTop=b.scrollHeight;
+    var i=$('chat-input');
+    if(i)try{i.focus()}catch(e){}
+  },40);
+}
+function reqLoc(){
+  return new Promise(function(resolve){
+    if(!navigator.geolocation){S.locStatus='unsupported';toast('אין תמיכה במיקום');resolve(false);return}
+    S.locStatus='pending';render();
+    navigator.geolocation.getCurrentPosition(async function(pos){
+      S.myLat=pos.coords.latitude;S.myLng=pos.coords.longitude;S.locStatus='ok';
+      try{await saveProfile({lat:S.myLat,lng:S.myLng})}catch(e){}
+      resolve(true);
+    },function(err){S.locStatus='denied';toast('מיקום נדחה');resolve(false)},{enableHighAccuracy:true,timeout:12000});
+  });
+}
+
+function groups(){
+  var priority={'ספורט':['אימון כוח'],'רכב ותחבורה':['נסיעה משותפת']};
+  var map={};S.interests.forEach(function(i){if(!map[i.category])map[i.category]=[];map[i.category].push(i)});
+  var keys=CATS.filter(function(c){return map[c]});
+  Object.keys(map).forEach(function(c){if(keys.indexOf(c)<0)keys.push(c)});
+  return keys.map(function(c){
+    var items=map[c].slice();
+    var pref=priority[c]||[];
+    items.sort(function(a,b){
+      var ia=pref.indexOf(a.name), ib=pref.indexOf(b.name);
+      if(ia>=0&&ib>=0)return ia-ib;
+      if(ia>=0)return -1;
+      if(ib>=0)return 1;
+      return (a.name||'').localeCompare(b.name||'','he');
+    });
+    return{name:c,icon:'📁',items:items};
+  });
+}
+function catsHTML(){
+  return groups().map(function(g){
+    var open=!!S.openCats[g.name],count=0;
+    for(var i=0;i<g.items.length;i++)if(S.selected.indexOf(g.items[i].id)>=0)count++;
+    return '<div class="bg-white border rounded-2xl overflow-hidden mb-0">'
+      +'<button type="button" data-a="cat-'+esc(g.name)+'" class="w-full flex items-center justify-between px-4 py-3.5 text-right">'
+      +'<span class="flex items-center gap-2 font-medium"><span class="text-xl">'+g.icon+'</span>'+esc(g.name)
+      +(count?' <span class="text-xs bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full">'+count+'</span>':'')
+      +'</span><span class="text-gray-400">'+(open?'▼':'◀')+'</span></button>'
+      +(open?'<div class="px-4 pb-4 flex flex-wrap gap-3 border-t pt-3 justify-center">'
+        +g.items.map(function(i){
+          var on=S.selected.indexOf(i.id)>=0;
+          return '<button type="button" data-a="tog-'+i.id+'" class="flex flex-col items-center gap-1">'
+            +'<div class="w-14 h-14 rounded-full flex items-center justify-center text-2xl '+(on?'bg-brand-600':'bg-white border-2 border-gray-200')+'">'+getEmoji(i.name)+'</div>'
+            +'<span class="text-xs '+(on?'text-brand-600 font-medium':'text-gray-600')+'">'+esc(i.name)+'</span>'
+            +'</button>';
+        }).join('')+'</div>':'')
+      +'</div>';
+  }).join('');
+}
+function topNav(a){
+  var unreadTotal=0;Object.keys(S.unread||{}).forEach(function(k){unreadTotal+=(S.unread[k]||0)});Object.keys(S.groupUnread||{}).forEach(function(k){unreadTotal+=(S.groupUnread[k]||0)});
+  var tabs=[{id:'matches',l:'התאמות',i:'🤝'},{id:'messages',l:'הודעות',i:'💬'},{id:'profile',l:'פרופיל',i:'👤'}];
+  return '<nav class="sticky top-0 bg-white border-b border-emerald-100 z-50 shadow-sm"><div class="flex justify-around items-center h-14 max-w-lg mx-auto">'
+    +tabs.map(function(t){
+      var badge=(t.id==='messages'&&unreadTotal>0)?('<span class="absolute -top-1 -left-2 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">'+unreadTotal+'</span>'):'';
+      return '<button type="button" data-nav="'+t.id+'" class="relative flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl '+(a===t.id?'bg-brand-600 text-white':'text-gray-400')+'"><span class="text-lg relative">'+t.i+badge+'</span><span class="text-[11px] font-semibold">'+t.l+'</span></button>';
+    }).join('')
+    +'</div></nav>';
+}
+function ageBtns(cur){
+  return [['adult','מבוגר/ת'],['teen','נער/ה'],['child','ילד/ה']].map(function(x){
+    return '<button type="button" data-a="age-'+x[0]+'" class="flex-1 py-2.5 rounded-xl text-sm font-medium border '+(cur===x[0]?'bg-brand-600 text-white border-brand-600':'bg-white border-gray-200')+'">'+x[1]+'</button>';
+  }).join('');
+}
+function fab(){
+  if(['setup','auth','waiting-parent','loading','chat'].indexOf(S.page)>=0)return'';
+  return '';
+}
+
+
+function helpBtn(){
+  return '<button type="button" data-a="open-help" class="text-sm font-medium bg-brand-600 text-white px-3 py-2 rounded-xl">❓ עזרה</button>';
+}
+function contactBtn(){
+  if(['auth','onboarding-interests','onboarding-details','waiting-parent'].indexOf(S.page)<0) return '';
+  return '<button type="button" data-a="open-contact" class="fixed bottom-20 right-4 z-[80] flex items-center gap-2 bg-slate-800 text-white text-sm font-medium px-5 py-3 rounded-full shadow-xl">צור קשר</button>';
+}
+function docModal(title, content, closeAction){
+  return '<div class="fixed inset-0 z-[100] flex items-center justify-center"><div class="absolute inset-0 bg-black/50" data-a="'+closeAction+'"></div>'
+    +'<div class="relative bg-white rounded-2xl w-full max-w-lg mx-4 p-5 max-h-[85vh] overflow-y-auto shadow-2xl" onclick="event.stopPropagation()">'
+    +'<div class="flex justify-between items-center mb-4"><h2 class="text-xl font-bold">'+title+'</h2>'
+    +'<button type="button" data-a="'+closeAction+'" class="w-8 h-8 rounded-full bg-gray-100">✕</button></div>'
+    +'<div class="text-sm text-gray-700 space-y-3 leading-relaxed">'+content+'</div>'
+    +'<button type="button" data-a="'+closeAction+'" class="mt-6 w-full bg-brand-600 text-white py-3 rounded-xl">סגור</button>'
+    +'</div></div>';
+}
+function termsModal(){
+  if(!S.showTerms) return '';
+  var c='<p><b>תנאי שימוש – Match</b></p>'
+    +'<p>ברוכים הבאים ל-Match, אפליקציה להתאמה בין אנשים לפי תחומי עניין ומיקום.</p>'
+    +'<p><b>1. שימוש באפליקציה</b><br>השימוש מיועד למטרות חברתיות בלבד. אסור להשתמש באפליקציה למטרות מסחריות, ספאם או התנהגות פוגענית.</p>'
+    +'<p><b>2. גיל</b><br>משתמשים מתחת לגיל 13 (ילדים) חייבים באישור הורה. בני נוער ומבוגרים יכולים להירשם באופן עצמאי.</p>'
+    +'<p><b>3. תוכן</b><br>אתה אחראי לתוכן שאתה מפרסם. אסור לפרסם תוכן פוגעני, בלתי חוקי או מטעה.</p>'
+    +'<p><b>4. חסימה ודיווח</b><br>ניתן לחסום משתמשים ולדווח על התנהגות לא הולמת. אנו שומרים לעצמנו את הזכות להסיר משתמשים.</p>'
+    +'<p><b>5. סיום שימוש</b><br>ניתן למחוק את החשבון בכל עת. אנו רשאים להשעות חשבון במקרה של הפרת תנאים.</p>'
+    +'<p><b>6. שינויים</b><br>תנאים אלה עשויים להתעדכן. המשך שימוש מהווה הסכמה לתנאים המעודכנים.</p>'
+    +'<p>עודכן לאחרונה: דצמבר 2026</p>';
+  return docModal('תנאי שימוש', c, 'close-terms');
+}
+function privacyModal(){
+  if(!S.showPrivacy) return '';
+  var c='<p><b>מדיניות פרטיות – Match</b></p>'
+    +'<p>אנו מכבדים את פרטיותך. מסמך זה מסביר אילו מידע אנו אוספים וכיצד אנו משתמשים בו.</p>'
+    +'<p><b>מידע שאנו אוספים</b><br>• פרטי הרשמה (שם, אימייל, סיסמה)<br>• פרופיל (גיל, מגדר, מקום מגורים, תמונה, תחומי עניין)<br>• מיקום (אם אישרת)<br>• הודעות וצ\'אטים<br>• נתוני שימוש בסיסיים</p>'
+    +'<p><b>שימוש במידע</b><br>• התאמה בין משתמשים<br>• שליחת הודעות והתראות<br>• שיפור האפליקציה<br>• אבטחה ומניעת שימוש לרעה</p>'
+    +'<p><b>שיתוף מידע</b><br>איננו מוכרים את המידע שלך. מידע משותף רק עם משתמשים אחרים לפי הגדרותיך (פרופיל ציבורי, הודעות) או עם ספקי שירות (Supabase) לצורך תפעול.</p>'
+    +'<p><b>אבטחה</b><br>הנתונים מאוחסנים ב-Supabase עם הצפנה. סיסמאות מגובבות.</p>'
+    +'<p><b>זכויותיך</b><br>ניתן לעדכן או למחוק את הפרופיל בכל עת. לשאלות: פנה אלינו דרך האפליקציה או בוואטסאפ.</p>'
+    +'<p>עודכן לאחרונה: דצמבר 2026</p>';
+  return docModal('מדיניות פרטיות', c, 'close-privacy');
+}
+function gmsgInfoModal(){
+  if(!S.showGmsgInfo) return '';
+  var txt=S.showGmsgInfo==='online'?'לפתיחת קבוצת צ\'אט ל 24 שעות':'לפתיחת קבוצת צ\'אט עד התאריך שנקבע';
+  return '<div class="fixed inset-0 z-[110] flex items-center justify-center"><div class="absolute inset-0 bg-black/50" data-a="close-gmsg-info"></div>'
+    +'<div class="relative bg-white rounded-2xl w-full max-w-sm mx-4 p-6 text-center shadow-2xl" onclick="event.stopPropagation()">'
+    +'<p class="text-lg mb-6">'+txt+'</p>'
+    +'<button type="button" data-a="close-gmsg-info" class="bg-brand-600 text-white px-8 py-2.5 rounded-xl">סגור</button>'
+    +'</div></div>';
+}
+function tutorialModal(){
+  if(!S.showTutorial) return '';
+  var steps=[
+    {title:'הרשמה ופרופיל',desc:'יצירת חשבון והגדרת הפרטים האישיים.',goal:'להשלים את הפרופיל כדי להתחיל להתאים.',items:['הירשם עם אימייל וסיסמה','מלא שם, גיל ומגדר','הוסף תמונת פרופיל','בחר תחומי עניין']},
+    {title:'תחומי עניין',desc:'בחירת התחומים שמעניינים אותך.',goal:'לבחור תחומים כדי למצוא אנשים דומים.',items:['לחץ על תחום כדי לבחור','אפשר לבחור כמה תחומים','לחץ שוב כדי לבטל','התחומים יופיעו במסך התאמות']},
+    {title:'מציאת התאמות',desc:'בחירת תחום עניין, סינון משתמשים ושליחת הזמנה.',goal:'למצוא משתמשים בעלי תחומי עניין משותפים.',items:['בחרו תחום עניין','פתחו סינון מתקדם','הגדירו מרחק, גיל ומגדר','סמנו משתמשים כחברים באמצעות סמל הלב','בחרו משתמשים לשליחת הזמנה','בחרו Online או מועד עתידי, כתבו הודעה ושלחו']},
+    {title:'הודעות',desc:'ניהול שיחות בתחום, אישי וקבוצות.',goal:'לנהל את ההתכתבויות.',items:['תחום: שיחות בעקבות הזמנות, עם מחיקה אוטומטית בהתאם למועד המפגש','אישי: התכתבויות עם חברים שנשמרות עד למחיקה יזומה','קבוצות: שיחות קבוצתיות קבועות שנשמרות עד למחיקה יזומה']}
+  ];
+  var s=steps[S.tutorialStep-1];
+  var nums='';
+  for(var i=1;i<=4;i++){
+    nums+='<button type="button" data-a="tut-'+i+'" class="w-12 h-12 rounded-xl font-bold '+(i===S.tutorialStep?'bg-brand-600 text-white':'bg-gray-100 text-gray-600')+'">'+i+'</button>';
+  }
+  return '<div class="fixed inset-0 z-[95] flex items-center justify-center"><div class="absolute inset-0 bg-black/50" data-a="close-tutorial"></div>'
+    +'<div class="relative bg-white rounded-2xl w-full max-w-md mx-4 p-5 shadow-2xl flex flex-col" style="height:70vh" onclick="event.stopPropagation()">'
+    +'<div class="flex justify-between items-center mb-4"><span class="text-sm bg-brand-50 text-brand-600 px-3 py-1 rounded-full">מדריך אינטראקטיבי</span><h2 class="font-bold text-lg">מדריך Match</h2></div>'
+    +'<div class="flex justify-center gap-2 mb-4">'+nums+'</div>'
+    +'<h3 class="text-2xl font-bold text-center mb-2">'+esc(s.title)+'</h3>'
+    +'<p class="text-center text-gray-600 mb-4">'+esc(s.desc)+'</p>'
+    +'<div class="border-t pt-4 mb-4 flex-1 overflow-y-auto"><p class="font-bold mb-2">מטרת השלב: '+esc(s.goal)+'</p>'
+    +'<ul class="space-y-1">'+s.items.map(function(it,i){return '<li class="text-sm">'+(i+1)+'. '+esc(it)+'</li>'}).join('')+'</ul></div>'
+    +'<div class="flex justify-between items-center">'
+    +(S.tutorialStep<4?'<button type="button" data-a="tut-next" class="bg-black text-white px-4 py-2 rounded-xl">השלב הבא</button>':'<div></div>')
+    +'<span class="text-sm text-gray-400">שלב '+S.tutorialStep+' מתוך 4</span>'
+    +(S.tutorialStep>1?'<button type="button" data-a="tut-prev" class="border px-4 py-2 rounded-xl">הקודם</button>':'<div></div>')
+    +'</div>'
+    +'<button type="button" data-a="close-tutorial" class="mt-4 w-full text-center text-sm text-gray-500">חזור לעזרה</button>'
+    +'</div></div>';
+}
+function helpModal(){
+  if(!S.showHelp) return '';
+  var msgs=(S.helpChat||[]).map(function(m){
+    var txt=esc(m.text).replace(/\n/g,'<br>');
+    if(m.from==='bot'){
+      return '<div class="flex gap-2 mb-3">'
+        +'<div class="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-600 flex-shrink-0">🤖</div>'
+        +'<div class="bg-gray-100 rounded-2xl rounded-tr-sm px-4 py-3 text-sm text-gray-800 max-w-[85%]">'+txt+'</div></div>';
+    } else {
+      return '<div class="flex justify-end mb-3">'
+        +'<div class="bg-brand-600 text-white rounded-2xl rounded-tl-sm px-4 py-3 text-sm max-w-[85%]">'+txt+'</div></div>';
+    }
+  }).join('');
+  return '<div class="fixed inset-0 z-[90] flex items-end justify-center"><div class="absolute inset-0 bg-black/50" data-a="close-help"></div>'
+    +'<div class="relative bg-white rounded-t-3xl w-full max-w-lg shadow-2xl" style="height:75vh" onclick="event.stopPropagation()">'
+    +'<div class="flex justify-between items-center px-4 py-3 border-b bg-brand-600 text-white rounded-t-3xl">'
+    +'<div class="flex items-center gap-2"><span class="text-xl">🤖</span><h2 class="font-bold">עזרה</h2></div>'
+    +'<div class="flex items-center gap-2"><button type="button" data-a="open-tutorial" class="text-xs bg-white/20 px-2 py-1 rounded">📖 מדריך</button>'
+    +'<button type="button" data-a="close-help" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">✕</button></div></div>'
+    +'<div id="help-msgs" class="overflow-y-auto p-4 bg-gray-50" style="height:calc(100% - 120px)">'+msgs+'</div>'
+    +'<div class="flex gap-2 p-3 border-t bg-white">'
+    +'<input id="help-input" class="flex-1 border rounded-full px-4 py-2.5 text-sm focus:outline-none focus:border-brand-500" placeholder="שאל שאלה..."/>'
+    +'<button type="button" data-a="send-help" class="bg-brand-600 text-white w-10 h-10 rounded-full flex items-center justify-center">↑</button></div>'
+    +'</div></div>';
+}
+function contactModal(){
+  if(!S.showContact) return '';
+  var reasons=['הרשמה','שאלה','הצעות ייעול','בעיה טכנית','דיווח על משתמש','אחר'];
+  return '<div class="fixed inset-0 z-[90] flex items-end justify-center" data-a="close-contact">'
+    +'<div class="absolute inset-0 bg-black/40"></div>'
+    +'<div class="relative bg-white rounded-t-3xl w-full max-w-lg p-6" onclick="event.stopPropagation()">'
+    +'<button type="button" data-a="close-contact" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-gray-100">✕</button>'
+    +'<h2 class="text-xl font-bold mb-1 text-center">צור קשר</h2>'
+    +'<p class="text-sm text-gray-500 text-center mb-5">בחר את הסיבה</p>'
+    +'<div class="space-y-2">'+reasons.map(function(r){
+      return '<button type="button" data-contact-reason="'+r+'" class="w-full text-right border rounded-xl px-4 py-3 text-sm font-medium hover:bg-gray-50">'+r+'</button>';
+    }).join('')+'</div></div></div>';
+}
+
+function render(){
+  try{
+    var app=$('app');if(!app)return;
+    var h='',p=S.profile||{};
+    if(S.page==='setup'&&!adminConfigOn()) S.page='auth';
+    if(S.page==='setup'){
+      h='<div class="px-6 pt-12"><div class="text-brand-600 font-semibold text-sm mb-2">Match</div><h1 class="text-2xl font-bold mb-2">חיבור ל-Supabase</h1>'
+        +'<p class="text-sm text-gray-500 mb-4">Settings → API בפרויקט Supabase</p>'
+        +(S.err?'<p class="text-red-600 text-sm mb-2">'+esc(S.err)+'</p>':'')
+        +'<input id="cfg-url" value="'+esc(S.cfgUrl)+'" placeholder="https://xxxx.supabase.co" class="w-full border rounded-xl px-4 py-3 mb-3" dir="ltr"/>'
+        +'<textarea id="cfg-key" rows="3" placeholder="anon key" class="w-full border rounded-xl px-4 py-3 mb-3 text-xs" dir="ltr">'+esc(S.cfgKey)+'</textarea>'
+        +'<button type="button" data-a="save-cfg" class="w-full bg-brand-600 text-white py-3.5 rounded-xl font-medium">שמור והמשך</button>'
+        +'<button type="button" data-a="back-auth" class="mt-3 text-sm text-gray-500 w-full">חזרה להתחברות</button>'
+        +'<p class="text-xs text-gray-400 mt-6">המסך הזה זמין רק עם ?supabase_config=1 בכתובת.</p></div>';
+    } else if(S.page==='parent-approve'){
+      var pst=S.parentApproveState||'confirm';
+      h='<div class="px-6 pt-12 pb-8 max-w-lg mx-auto">'
+        +'<div class="text-4xl mb-4 text-center">👨‍👩‍👧</div>'
+        +'<h1 class="text-2xl font-bold mb-2 text-center">אישור הורה</h1>';
+      if(pst==='done'){
+        h+='<p class="text-sm text-gray-600 text-center mb-6">האישור נשמר. הילד או הילדה יכולים להיכנס ל-Match.</p>'
+          +'<p class="text-xs text-gray-400 text-center">הקישור הזה כבר לא פעיל.</p>';
+      } else if(pst==='invalid'){
+        h+='<p class="text-sm text-gray-600 text-center mb-6">הקישור לא תקף, או שכבר השתמשו בו. בקשו מהילד או מהילדה קישור חדש.</p>';
+      } else if(pst==='error'){
+        h+='<p class="text-sm text-red-600 text-center mb-6">'+esc(S.err||'לא הצלחנו לשמור את האישור. נסו שוב.')+'</p>'
+          +'<button type="button" data-a="confirm-parent" class="w-full bg-brand-600 text-white py-3.5 rounded-xl font-medium">נסו שוב</button>';
+      } else {
+        h+='<p class="text-sm text-gray-600 text-center mb-6">התקבל קישור לאישור הרשמה של ילד או ילדה ל-Match. אם אתם ההורה או האפוטרופוס, אשרו את ההרשמה. אחרי האישור הקישור מפסיק לעבוד.</p>'
+          +'<button type="button" data-a="confirm-parent" class="w-full bg-brand-600 text-white py-3.5 rounded-xl font-medium"'+(S.busy?' disabled':'')+'>'+(S.busy?'שומר...':'אני מאשר/ת את ההרשמה')+'</button>';
+      }
+      h+='<a class="block text-center text-sm text-gray-400 mt-6" href="'+esc(location.pathname)+'">חזרה ל-Match</a></div>';
+    } else if(S.page==='auth'){
+      h='<div class="px-6 pt-12"><div class="text-brand-600 font-semibold text-sm mb-2">Match</div><h1 class="text-2xl font-bold mb-2">'+(S.authMode==='signup'?'הרשמה':'התחברות')+'</h1>'
+        +(S.err?'<p class="text-red-600 text-sm mb-2">'+esc(S.err)+'</p>':'')
+        +'<form id="auth-form" class="space-y-3">'
+        +(S.authMode==='signup'?'<input name="fn" placeholder="שם" class="w-full border rounded-xl px-4 py-3"/><input name="ln" placeholder="שם משפחה" class="w-full border rounded-xl px-4 py-3"/>':'')
+        +'<input name="email" type="email" autocomplete="username" required placeholder="אימייל" class="w-full border rounded-xl px-4 py-3" dir="ltr"/>'
+        +'<div class="relative"><input name="password" id="pwd1" type="password" autocomplete="'+(S.authMode==='signup'?'new-password':'current-password')+'" required minlength="6" placeholder="סיסמה" class="w-full border rounded-xl px-4 py-3 pl-12" dir="ltr"/><button type="button" data-toggle-pwd="pwd1" aria-label="הצג סיסמה" class="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-500 flex items-center justify-center rounded-lg" style="width:32px;height:32px;min-width:24px;min-height:24px">👁</button></div>'
+        +(S.authMode==='signup'?'<div class="relative"><input name="password2" id="pwd2" type="password" autocomplete="new-password" required minlength="6" placeholder="אשר סיסמה" class="w-full border rounded-xl px-4 py-3 pl-12" dir="ltr"/><button type="button" data-toggle-pwd="pwd2" aria-label="הצג סיסמה" class="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-500 flex items-center justify-center rounded-lg" style="width:32px;height:32px;min-width:24px;min-height:24px">👁</button></div>':'')
+        +(S.authMode==='signup'?'<label class="flex items-start gap-2 text-sm mt-1"><input type="checkbox" name="agree" required class="mt-1 accent-brand-600"/><span>אני מאשר/ת את <button type="button" data-a="show-terms" class="text-brand-600 underline">תנאי השימוש</button> ואת <button type="button" data-a="show-privacy" class="text-brand-600 underline">מדיניות הפרטיות</button></span></label>':'')
+        +'<button class="w-full bg-brand-600 text-white py-3.5 rounded-xl font-medium">'+(S.authMode==='signup'?'הרשמה':'התחברות')+'</button></form>'
+        +(S.authMode==='login'?'<button type="button" data-a="forgot-pass" class="mt-3 text-sm text-gray-500 w-full">שכחתי סיסמה</button>':'')
+        +'<button type="button" data-a="toggle-auth" class="mt-4 text-sm text-brand-600 w-full">'+(S.authMode==='signup'?'יש חשבון? התחברות':'אין חשבון? <strong>הירשם</strong>')+'</button>'
+        +(adminConfigOn()?'<button type="button" data-a="clear-cfg" class="mt-2 text-xs text-gray-400 w-full">החלף Supabase</button>':'')
+        +'</div>';
+    } else if(S.page==='waiting-parent'){
+      var link=S.parentLink||'';
+      if(!link){var remembered=recallParentToken(); if(remembered) link=S.parentLink}
+      h='<div class="px-6 pt-12 pb-8 max-w-lg mx-auto">'
+        +'<div class="text-4xl mb-4 text-center">👨‍👩‍👧</div>'
+        +'<h1 class="text-2xl font-bold mb-2 text-center">ממתין לאישור הורה</h1>'
+        +'<p class="text-sm text-gray-600 text-center mb-6">חשבון ילד/ה נפתח רק אחרי שההורה מאשר בקישור. שינוי גיל מאפס את האישור.</p>'
+        +(link?('<p class="text-xs text-gray-500 mb-2">שלחו להורה את הקישור:</p>'
+          +'<div class="bg-gray-100 rounded-xl p-3 text-xs break-all mb-4" dir="ltr">'+esc(link)+'</div>'
+          +'<button type="button" data-a="copy-parent-link" class="w-full bg-brand-600 text-white py-3.5 rounded-xl font-medium mb-3">העתק קישור להורה</button>'
+          +'<a class="block w-full text-center border border-brand-600 text-brand-700 py-3.5 rounded-xl font-medium mb-3" href="mailto:'+esc((S.profile&&S.profile.parent_email)||'')+'?subject='+encodeURIComponent('אישור הרשמה ל-Match')+'&body='+encodeURIComponent('שלום, נרשמתי ל-Match. אנא אשרו בקישור:\n\n'+link)+'">פתח מייל להורה</a>'):'')
+        +'<div class="pt-2 border-t mt-2">'
+        +'<p class="text-sm font-medium text-gray-700 mb-2">'+(link?'קישור חדש (מבטל את הקודם)':'צרו קישור להורה')+'</p>'
+        +'<input id="parent-email" type="email" value="'+esc((S.profile&&S.profile.parent_email)||'')+'" placeholder="parent@email.com" class="w-full border border-amber-300 rounded-xl px-4 py-3 mb-3" dir="ltr"/>'
+        +'<button type="button" data-a="renew-parent-link" class="w-full border border-brand-600 text-brand-700 py-3 rounded-xl font-medium mb-3">צרו קישור להורה</button></div>'
+        +'<button type="button" data-a="check-parent" class="w-full border py-3 rounded-xl text-sm mb-3">בדוק אם אושר</button>'
+        +'<button type="button" data-a="logout" class="w-full text-sm text-gray-400">התנתק</button></div>';
+    } else if(S.page==='onboarding-interests'){
+      var ad=S.ageDraft||p.age_group||'';
+      h=topNav('profile')+'<div class="px-6 pt-12 pb-28"><div class="text-brand-600 font-semibold text-sm mb-2">Match</div><h1 class="text-2xl font-bold mb-2">מה מעניין אותך?</h1>'
+        +'<p class="text-sm text-gray-500 mb-4">בחר גיל ותחומים · כמה שתרצה</p>'
+        +'<div class="flex gap-2 mb-5">'+ageBtns(ad)+'</div>'
+        +'<div class="space-y-3">'+catsHTML()+'</div>'
+        +'<div class="fixed bottom-20 inset-x-0 px-6 max-w-lg mx-auto z-40">'
+        +'<p class="text-center text-sm text-gray-500 mb-2">נבחרו '+S.selected.length+'</p>'
+        +'<button type="button" data-a="next" '+(ad?'':'disabled')+' class="w-full bg-brand-600 disabled:opacity-40 text-white py-3.5 rounded-xl font-medium shadow-lg">המשך</button>'
+        +'<button type="button" data-a="skip-onboard" class="w-full text-sm text-gray-400 mt-2">דלג לפרופיל</button></div></div>';
+    } else if(S.page==='onboarding-details'){
+      var isChild=(S.ageDraft||p.age_group)==='child';
+      h='<div class="px-6 pt-12 pb-28"><h1 class="text-2xl font-bold mb-2">קצת עליך</h1><p class="text-sm text-gray-500 mb-6">'+(isChild?'ילד/ה – נדרש אישור הורה':'הכל אופציונלי')+'</p><div class="space-y-3">'
+        +'<div class="flex items-center gap-4 mb-2">'
+        +'<div class="w-16 h-16 rounded-full bg-brand-100 flex items-center justify-center text-2xl font-bold text-brand-700 overflow-hidden" id="onboard-avatar">'+(p.photo_url?'<img src="'+esc(p.photo_url)+'" class="w-full h-full object-cover"/>':(p.first_name||'?').charAt(0))+'</div>'
+        +'<div class="flex gap-2">'
+        +'<label class="text-sm font-medium text-brand-600 cursor-pointer bg-brand-50 px-3 py-1.5 rounded-lg">מהגלריה<input type="file" id="photo-input" accept="image/*" class="hidden"/></label>'
+        +'<label class="text-sm font-medium text-brand-600 cursor-pointer bg-brand-50 px-3 py-1.5 rounded-lg">צלם<input type="file" id="photo-camera" accept="image/*" capture="user" class="hidden"/></label>'
+        +'</div></div>'
+        +'<input id="fn" value="'+esc(p.first_name)+'" placeholder="שם" class="w-full border rounded-xl px-4 py-3"/>'
+        +'<input id="ln" value="'+esc(p.last_name)+'" placeholder="שם משפחה" class="w-full border rounded-xl px-4 py-3"/>'
+        +'<input id="phone" value="'+esc(p.phone)+'" placeholder="טלפון" class="w-full border rounded-xl px-4 py-3" dir="ltr"/>'
+        +'<input id="hood" value="'+esc(p.neighborhood)+'" placeholder="עיר ושם שכונה / רחוב" class="w-full border rounded-xl px-4 py-3"/>'
+        +'<input id="work" value="'+esc(p.workplace)+'" placeholder="מקום עבודה" class="w-full border rounded-xl px-4 py-3"/>'
+        +(isChild?('<div class="pt-2 border-t"><p class="text-sm font-medium text-gray-700 mb-2">אימייל הורה (חובה)</p>'
+          +'<input id="parent-email" type="email" placeholder="parent@email.com" class="w-full border border-amber-300 rounded-xl px-4 py-3" dir="ltr"/>'
+          +'<p class="text-xs text-gray-500 mt-2">שלחו להורה קישור לאישור. בלי אישור לא ניתן להשתמש באפליקציה.</p></div>'):'')
+        +'</div><div class="fixed bottom-4 inset-x-0 px-6 max-w-lg mx-auto flex gap-3 z-40">'
+        +'<button type="button" data-a="back" class="flex-1 border bg-white py-3.5 rounded-xl">חזרה</button>'
+        +'<button type="button" data-a="finish" class="flex-1 bg-brand-600 text-white py-3.5 rounded-xl font-medium">סיום</button></div></div>';
+    } else if(S.page==='discover'){
+      var users=getUsers();
+      var af=S.filterAge==='off'?null:(S.filterAge||p.age_group||null);
+      var locL=S.useLocation?(S.locStatus==='ok'?'לפי מיקום':S.locStatus==='pending'?'מאתר...':'מיקום'):'לפי תחומי עניין';
+      h=topNav('discover')+'<div class="px-4 pt-4">'
+        +'<div class="flex justify-between items-start mb-3"><div><h1 class="text-2xl font-bold">חפש התאמה</h1>'
+        +'<p class="text-sm text-gray-500">'+esc(p.neighborhood||'האזור שלך')+' · '+users.length+' · '+locL+'</p></div>'
+        +'<button type="button" data-a="invite" class="text-sm font-semibold text-white bg-gradient-to-l from-brand-600 to-teal-700 px-4 py-2.5 rounded-xl">הזמן חבר</button></div>'
+        +'<div class="flex gap-2 mb-3"><button type="button" data-a="loc-off" class="flex-1 py-2 rounded-xl text-sm '+(S.useLocation?'bg-white border':'bg-brand-600 text-white')+'">תחומי עניין</button>'
+        +'<button type="button" data-a="loc-on" class="flex-1 py-2 rounded-xl text-sm '+(S.useLocation?'bg-brand-600 text-white':'bg-white border')+'">מיקום נוכחי</button></div>'
+        +(S.useLocation?('<div class="mb-2 bg-white rounded-xl border px-4 py-2">'
+          +'<div class="flex justify-between items-center mb-2"><span class="text-sm font-bold text-gray-700">טווח מרחק</span>'
+          +'<span class="text-sm font-semibold text-brand-700" id="dist-label">'+(S.maxDistKm==null||S.maxDistKm>=20?'ללא הגבלת מרחק':(S.maxDistKm===0?'0 ק"מ':(S.maxDistKm<1?(S.maxDistKm*1000)+' מ':S.maxDistKm+' ק"מ')))+'</span></div>'
+          +'<input type="range" id="dist-range" min="0" max="20" step="0.5" value="'+(S.maxDistKm==null||S.maxDistKm>=20?20:S.maxDistKm)+'" dir="rtl" class="w-full h-8 accent-brand-600 cursor-pointer" style="direction:rtl"/>'
+          +'<div class="flex justify-between text-[11px] text-gray-400 mt-1"><span>20 ק"מ (ללא סינון)</span><span>0</span></div></div>'):'')
+        +'<div class="flex gap-2 overflow-x-auto mb-3">'
+        +'<button type="button" data-a="af-off" class="px-3 py-1.5 rounded-full text-xs '+(af==null?'bg-brand-600 text-white':'bg-white border')+'">כל הגילאים</button>'
+        +'<button type="button" data-a="af-adult" class="px-3 py-1.5 rounded-full text-xs '+(af==='adult'?'bg-brand-600 text-white':'bg-white border')+'">מבוגר/ת</button>'
+        +'<button type="button" data-a="af-teen" class="px-3 py-1.5 rounded-full text-xs '+(af==='teen'?'bg-brand-600 text-white':'bg-white border')+'">נער/ה</button>'
+        +'<button type="button" data-a="af-child" class="px-3 py-1.5 rounded-full text-xs '+(af==='child'?'bg-brand-600 text-white':'bg-white border')+'">ילד/ה</button></div>'
+        +(users.length?('<div class="space-y-3">'+users.map(function(u){
+          return '<div class="bg-white rounded-2xl border p-4 flex gap-4" data-view="'+u.id+'">'
+            +'<div class="w-14 h-14 rounded-full bg-brand-100 flex items-center justify-center text-xl font-bold text-brand-700 overflow-hidden">'+(u.photo_url?'<img src="'+esc(u.photo_url)+'" class="w-full h-full object-cover"/>':u.name.charAt(0))+'</div>'
+            +'<div class="flex-1 min-w-0"><div class="flex justify-between"><h3 class="font-semibold truncate">'+esc(u.name)+'</h3><span class="text-brand-600 font-bold text-sm">'+u.score+'%</span></div>'
+            +'<p class="text-sm text-gray-500">'+esc(u.neighborhood)+(u.distance!=null?' · '+distT(u.distance):'')+'</p>'
+            +'<p class="text-[11px] text-gray-400 mt-0.5">'+esc(ageL(u.ageGroup)||'')+'</p>'
+            +'<div class="flex flex-wrap gap-1 mt-2">'+u.shared.slice(0,3).map(function(id){return '<span class="px-2 py-0.5 rounded-full text-xs bg-brand-50 text-brand-700">'+esc(iName(id))+'</span>'}).join('')+'</div></div></div>';
+        }).join('')+'</div>')
+        :'<div class="text-center py-16"><div class="text-4xl mb-3">🔍</div><p class="font-medium">אין משתמשים עדיין</p><p class="text-sm text-gray-400">הזמן חברים להירשם</p></div>')
+        +'</div>';
+    } else if(S.page==='matches'){
+      var uid=S.session.user.id;
+      var matchedIds={};
+      S.matches.forEach(function(m){
+        var other=String(m.from_user)===String(uid)?m.to_user:m.from_user;
+        matchedIds[String(other)]=true;
+      });
+      var users=getUsers().slice();
+      users.sort(function(a,b){
+        var da=a.distance!=null?a.distance:999999;
+        var db=b.distance!=null?b.distance:999999;
+        return da-db;
+      });
+      var af=S.filterAge==='off'?null:(S.filterAge||(p&&p.age_group)||null);
+      if(af) users=users.filter(function(u){return u.ageGroup===af});
+      if(S.maxDistKm!=null && S.maxDistKm<20){
+        users=users.filter(function(u){return u.distance!=null && u.distance<=S.maxDistKm*1000});
+      }
+      if(S.filterInterests && S.filterInterests.length){
+        users=users.filter(function(u){return u.interests.some(function(id){return S.filterInterests.indexOf(id)>=0})});
+      }
+      if(S.heartFilter==='liked') users=users.filter(function(u){return !!matchedIds[String(u.id)]});
+      else if(S.heartFilter==='not') users=users.filter(function(u){return !matchedIds[String(u.id)]});
+      if(S.genderFilter) users=users.filter(function(u){return u.gender===S.genderFilter});
+      var myInts=(S.interests||[]).filter(function(i){return (S.selected||[]).indexOf(i.id)>=0}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'','he')});
+      var distLabel=S.maxDistKm==null||S.maxDistKm>=20?'ללא הגבלת מרחק':(S.maxDistKm<1?(Math.round(S.maxDistKm*1000)+' מ'):S.maxDistKm+' ק"מ');
+      var ageLabel=af==null?'כל הגילאים':(af==='adult'?'מבוגר':(af==='teen'?'נער':'ילד'));
+      var heartLabel=S.heartFilter==null?'כולם':(S.heartFilter==='liked'?'חברים':'לא חברים');
+      var intLabel='';
+      if(S.filterInterests && S.filterInterests.length===1){
+        for(var j=0;j<S.interests.length;j++)if(S.interests[j].id===S.filterInterests[0]){intLabel='<b>'+esc(S.interests[j].name)+'</b> · ';break}
+      }
+      h=topNav('matches')+'<div class="px-4 pt-3 pb-8">'
+        +(myInts.length?'<div class="relative"><div class="absolute -top-2 right-4 bg-gray-50 px-2"><span class="text-sm font-bold text-gray-700">התחומים שלי</span></div><div class="mb-3 bg-white rounded-2xl border px-4 pt-5 pb-3"><div class="flex flex-wrap items-center gap-2">'
+        +myInts.map(function(i){
+          var on=S.filterInterests===null||S.filterInterests.indexOf(i.id)>=0;
+          return '<button type="button" data-a="fi-'+i.id+'" class="flex flex-col items-center gap-1">'
+            +'<div class="w-12 h-12 rounded-full flex items-center justify-center text-xl '+(on?'bg-brand-600':'bg-white border-2 border-gray-200')+'">'+getEmoji(i.name)+'</div>'
+            +'<span class="text-[10px] '+(on?'text-brand-600 font-medium':'text-gray-600')+'">'+esc(i.name)+'</span>'
+            +'</button>';
+        }).join('')+'</div></div></div>':'')
+        +'<div class="mb-4 bg-white shadow-md rounded-3xl p-4 cursor-pointer" data-a="toggle-filters">'
+        +'<div class="flex items-center justify-between">'
+        +'<span class="text-xl text-brand-600">⚙️</span>'
+        +'<div class="text-center flex-1">'
+        +'<span class="font-semibold text-gray-800">סינון תוצאות</span>'
+        +'<p class="text-xs text-gray-500 mt-0.5">'+distLabel+' · '+ageLabel+' · '+heartLabel+'</p>'
+        +'</div>'
+        +'<span class="text-gray-400 text-lg">'+(S.showFilters?'▲':'▼')+'</span></div></div>'
+        +(S.showFilters?'<div class="mb-4 bg-gray-100 rounded-2xl p-3">'
+        +'<div class="mb-2 bg-white rounded-xl border px-4 py-2">'
+        +'<div class="flex justify-between items-center"><span class="text-sm font-bold text-gray-700">טווח מרחק</span>'
+        +'<span class="text-sm font-semibold text-brand-700">'+distLabel+'</span></div>'
+        +'<div class="flex items-center gap-2 mt-1">'
+        +'<span class="text-[11px] text-gray-400">0</span>'
+        +'<input type="range" id="dist-range" min="0" max="20" step="0.5" value="'+(S.maxDistKm==null||S.maxDistKm>=20?20:S.maxDistKm)+'" class="flex-1 h-6 accent-brand-600"/>'
+        +'<span class="text-[11px] text-gray-400">20 ק"מ</span></div></div>'
+        +'<div class="mb-2 bg-white rounded-xl border px-4 py-2"><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-bold text-gray-700">גיל</span>'
+        +'<button type="button" data-a="af-off" class="px-2 py-1 rounded-full text-xs '+(af==null?'bg-brand-600 text-white':'bg-white border')+'">הכל</button>'
+        +'<button type="button" data-a="af-adult" class="px-2 py-1 rounded-full text-xs '+(af==='adult'?'bg-brand-600 text-white':'bg-white border')+'">מבוגר</button>'
+        +'<button type="button" data-a="af-teen" class="px-2 py-1 rounded-full text-xs '+(af==='teen'?'bg-brand-600 text-white':'bg-white border')+'">נער</button>'
+        +'<button type="button" data-a="af-child" class="px-2 py-1 rounded-full text-xs '+(af==='child'?'bg-brand-600 text-white':'bg-white border')+'">ילד</button></div></div>'
+        +'<div class="mb-3 bg-white rounded-xl border px-4 py-2"><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-bold text-gray-700">חברים</span>'
+        +'<button type="button" data-a="hf-all" class="px-3 py-1.5 rounded-full text-xs '+(S.heartFilter==null?'bg-brand-600 text-white':'bg-white border')+'">הכל</button>'
+        +'<button type="button" data-a="hf-liked" class="px-3 py-1.5 rounded-full text-xs '+(S.heartFilter==='liked'?'bg-brand-600 text-white':'bg-white border')+'"><span style="color:#059669">♥</span> חברים</button>'
+        +'<button type="button" data-a="hf-not" class="px-3 py-1.5 rounded-full text-xs '+(S.heartFilter==='not'?'bg-brand-600 text-white':'bg-white border')+'">♡ לא חברים</button></div></div>'
+        +'<div class="mb-3 bg-white rounded-xl border px-4 py-2"><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-bold text-gray-700">מגדר</span>'
+        +'<button type="button" data-a="gf-all" class="px-3 py-1.5 rounded-full text-xs '+(S.genderFilter==null?'bg-brand-600 text-white':'bg-white border')+'">הכל</button>'
+        +'<button type="button" data-a="gf-male" class="px-3 py-1.5 rounded-full text-xs '+(S.genderFilter==='male'?'bg-brand-600 text-white':'bg-white border')+'">זכר</button>'
+        +'<button type="button" data-a="gf-female" class="px-3 py-1.5 rounded-full text-xs '+(S.genderFilter==='female'?'bg-brand-600 text-white':'bg-white border')+'">נקבה</button></div></div>'
+        +'<button type="button" data-a="toggle-filters" class="w-full bg-brand-600 text-white py-2.5 rounded-xl font-medium">סנן</button>'
+        +'</div>':'')
+        +'<div class="flex items-center justify-between mb-3">'
+        +'<span class="text-sm text-gray-500">'+users.length+' התאמות</span>'
+        +'<button type="button" data-a="group-msg" class="bg-brand-600 text-white text-sm px-3 py-1.5 rounded-full">📨 שלח הזמנה</button></div>'
+        +(users.length?users.map(function(u){
+          var liked=!!matchedIds[String(u.id)];
+          var tags=u.shared.slice(0,4).map(function(id){return '<span class="px-2 py-1 rounded-full text-xs bg-emerald-50 text-emerald-700">'+esc(iName(id))+'</span>'}).join('');
+          return '<div class="bg-white rounded-3xl shadow-md p-5 mb-4">'
+            +'<div class="flex items-start gap-3 cursor-pointer" data-view="'+u.id+'">'
+            +'<div class="w-16 h-16 rounded-full bg-brand-100 flex items-center justify-center text-xl font-bold text-brand-700 overflow-hidden flex-shrink-0">'+(u.photo_url?'<img src="'+esc(u.photo_url)+'" class="w-full h-full object-cover"/>':u.name.charAt(0))+'</div>'
+            +'<div class="flex-1 min-w-0">'
+            +'<div class="flex items-center justify-between">'
+            +'<h3 class="font-bold text-lg">'+esc(u.name)+'</h3>'
+            +'<button type="button" data-like="'+u.id+'" class="text-2xl">'+(liked?'<span style="color:#059669">♥</span>':'♡')+'</button></div>'
+            +'<p class="text-sm text-gray-500">'+esc(ageL(u.ageGroup)||'')+(u.neighborhood?' · '+esc(u.neighborhood):'')+(u.distance!=null?' · '+distT(u.distance):'')+'</p>'
+            +'</div></div>'
+            +'<div class="flex justify-between items-center mt-3">'
+            +'<div class="flex gap-2"><button type="button" data-chat="'+u.id+'" class="bg-brand-600 text-white text-sm px-4 py-1.5 rounded-lg">הודעה</button>'
+            +'<button type="button" data-a="block-user" data-uid="'+u.id+'" class="text-sm '+(isBlockedUser(u.id)?'text-red-500 border-red-300':'text-gray-500')+' border px-3 py-1.5 rounded-lg">'+(isBlockedUser(u.id)?'בטל חסימה':'חסום')+'</button></div>'
+            +'<div class="flex flex-wrap gap-1">'+tags+'</div></div>'
+            +'</div>';
+        }).join(''):'<div class="text-center py-16"><div class="text-4xl mb-3">🤝</div><p>אין משתמשים</p></div>')
+        +'</div>';
+    } else if(S.page==='messages'){
+      var topicGroups={}, manualGroups=[];
+      S.groups.forEach(function(g){
+        if(g.name && g.name.indexOf(' · ')>=0){
+          var parts=g.name.split(' · ');
+          var topic=parts[0];
+          if(!topicGroups[topic])topicGroups[topic]=[];
+          topicGroups[topic].push(g);
+        } else {
+          manualGroups.push(g);
+        }
+      });
+      var topicHtml='';
+      var topicKeys=Object.keys(topicGroups);
+      if(topicKeys.length){
+        topicHtml=topicKeys.map(function(topic){
+          return '<div class="mb-3"><h3 class="text-sm font-bold text-brand-700 mb-1">'+esc(topic)+'</h3>'
+            +topicGroups[topic].map(function(g){
+              var gu=S.groupUnread[g.id]||0;
+              var datePart=g.name.split(' · ')[1]||'';
+              var isOnline=!datePart.match(/\d{1,2}:\d{2}/);
+              return '<div class="flex items-center gap-2 py-1.5 px-2 rounded-xl '+(gu?'bg-emerald-50':'')+'">'
+                +'<button type="button" data-group="'+g.id+'" class="flex-1 text-right text-sm '+(gu?'font-bold':'')+'">'
+                +esc(datePart)+(isOnline?' <span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>':'')
+                +'</button>'
+                +'<button type="button" data-info-group="'+g.id+'" class="text-gray-400 hover:text-brand-600 text-sm">ℹ️</button>'
+                +'<button type="button" data-del-group="'+g.id+'" class="text-gray-400 hover:text-red-500">🗑️</button>'
+                +'</div>';
+            }).join('')+'</div>';
+        }).join('');
+      }
+      var groupsHtml='';
+      if(manualGroups.length){
+        groupsHtml=manualGroups.map(function(g){
+          var gu=S.groupUnread[g.id]||0;
+          return '<div class="flex items-center gap-2 py-1.5 px-2 rounded-xl '+(gu?'bg-emerald-50':'')+'">'
+            +'<button type="button" data-group="'+g.id+'" class="flex-1 flex items-center gap-3 text-right">'
+            +'<div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">👥</div>'
+            +'<span class="'+(gu?'font-bold':'font-semibold')+' text-sm">'+esc(g.name)+'</span></button>'
+            +'<button type="button" data-info-group="'+g.id+'" class="text-brand-600 text-lg px-2">ⓘ</button>'
+            +'<button type="button" data-del-group="'+g.id+'" class="text-gray-400 hover:text-red-500">🗑️</button>'
+            +'</div>';
+        }).join('');
+      }
+      var privateHtml = '';
+      if(S.inbox.length){
+        privateHtml = '<h2 class="text-sm font-semibold text-gray-700 '+(S.groups.length?'mt-3':'mt-2')+' mb-1">צ\'אטים אישיים</h2>'
+          + S.inbox.map(function(c){
+            var bold=c.unread>0;
+            var isConn=isMatched(c.oid);
+            return '<div class="w-full flex items-center gap-2 py-1.5 px-2 rounded-xl '+(bold?'bg-emerald-50':'hover:bg-white')+'">'
+              +'<button type="button" data-chat="'+c.oid+'" class="flex-1 flex items-center gap-3 py-1 text-right min-w-0">'
+              +'<div class="cursor-pointer relative" data-view="'+c.oid+'">'+avatar(c.photo_url,c.name,10)
+              +(isConn?'<span class="absolute -bottom-1 -left-1 text-sm" style="color:#059669">♥</span>':'')
+              +'</div>'
+              +'<div class="flex-1 min-w-0">'
+              +'<div class="flex items-baseline gap-2"><h3 class="'+(bold?'font-bold':'font-semibold')+' truncate text-sm">'+esc(c.name)+'</h3>'
+              +(c.ageLabel?'<span class="text-[11px] text-gray-400 flex-shrink-0">'+esc(c.ageLabel)+'</span>':'')
+              +(c.unread?('<span class="text-xs bg-brand-600 text-white px-2 py-0.5 rounded-full flex-shrink-0 ml-auto">'+c.unread+'</span>'):'')
+              +'</div>'
+              +'<p class="text-xs truncate '+(bold?'font-semibold text-gray-900':'text-gray-500')+'">'+(c.fromMe?'אתה: ':'')+esc(c.last)+'</p>'
+              +'</div></button>'
+              +'<button type="button" data-del-chat="'+c.oid+'" aria-label="מחק שיחה" class="flex-shrink-0 w-10 h-10 rounded-full text-gray-400 hover:bg-red-50 hover:text-red-500 text-lg" title="מחק שיחה">🗑️</button>'
+              +'</div>';
+          }).join('');
+      }
+      h=topNav('messages')+'<div class="px-4 pt-4 pb-8">'
+        +'<h1 class="text-2xl font-bold mb-3">הודעות</h1>'
+        +'<div class="flex gap-1.5 mb-4">'
+        +'<button type="button" data-a="msg-topic" class="flex-1 py-2 rounded-xl text-xs font-medium '+(S.msgTab==='topic'?'bg-brand-600 text-white':'bg-white border')+'">תחום</button>'
+        +'<button type="button" data-a="msg-private" class="flex-1 py-2 rounded-xl text-xs font-medium '+(S.msgTab!=='group'&&S.msgTab!=='topic'?'bg-brand-600 text-white':'bg-white border')+'">אישי</button>'
+        +'<button type="button" data-a="msg-group" class="flex-1 py-2 rounded-xl text-xs font-medium '+(S.msgTab==='group'?'bg-brand-600 text-white':'bg-white border')+'">קבוצת חברים</button>'
+        +'</div>'
+        +(S.msgTab==='topic'?(topicHtml||'<p class="text-center text-gray-400 py-8">אין הזמנות</p>'):(S.msgTab==='group'?(groupsHtml||'<p class="text-center text-gray-400 py-8">אין קבוצות</p>'):(privateHtml||'<p class="text-center text-gray-400 py-8">אין צ\'אטים</p>')))
+        +'<button type="button" data-a="new-group" class="mt-4 text-sm font-medium bg-brand-600 text-white px-4 py-2 rounded-xl">+ צור קבוצת חברים</button>'
+        +'</div>';
+    } else if(S.page==='chat'){
+      var cu=null;for(var i=0;i<S.people.length;i++)if(S.people[i].id===S.activeChat)cu=S.people[i];
+      if(!cu){S.page='matches';render();return}
+      var msgs=S.conversations[S.activeChat]||[];
+      h=topNav('messages')+'<div class="flex flex-col bg-gray-50" style="height:calc(100dvh - 56px);max-height:calc(100dvh - 56px)">'
+        +'<div class="flex gap-1.5 px-4 py-2 bg-white border-b">'
+        +'<button type="button" data-a="msg-topic" class="flex-1 py-1.5 rounded-xl text-xs font-medium bg-white border">תחום</button>'
+        +'<button type="button" data-a="msg-private" class="flex-1 py-1.5 rounded-xl text-xs font-medium bg-brand-600 text-white">אישי</button>'
+        +'<button type="button" data-a="msg-group" class="flex-1 py-1.5 rounded-xl text-xs font-medium bg-white border">קבוצת חברים</button>'
+        +'</div>'
+        +'<header class="bg-white border-b px-4 py-3 flex items-center gap-3 flex-shrink-0 shadow-sm">'
+        +'<button type="button" data-a="back-chat" aria-label="חזרה" class="w-11 h-11 rounded-full bg-brand-600 text-white text-lg font-bold flex items-center justify-center flex-shrink-0">→</button>'
+        +'<div class="cursor-pointer" data-view="'+cu.id+'">'+avatar(cu.photo_url,cu.name,10)+'</div>'
+        +'<div class="min-w-0 flex-1"><h2 class="font-semibold truncate">'+esc(cu.name)+'</h2><p class="text-xs text-gray-400 truncate" id="typing-status">'+esc(cu.neighborhood)+(cu.ageGroup?(' · '+ageL(cu.ageGroup)):'')+'</p></div>'
+        +'<button type="button" data-a="toggle-search" aria-label="חיפוש" class="text-lg text-gray-500 px-2">🔍</button></header>'
+        +(S.showSearch?'<div class="bg-white border-b px-3 py-2"><input id="msg-search" class="w-full border rounded-full px-4 py-2 text-sm" placeholder="חפש בהודעות..." oninput="window._filterMsgs&&window._filterMsgs(this.value)"/></div>':'')
+        +'<div id="chat-messages" class="flex-1 overflow-y-auto px-3 py-3 space-y-2" style="min-height:0">'
+        +(msgs.length?msgs.filter(function(m){return m&&m.text}).map(function(m){
+          var who=m.from==='me'?'אני':esc(cu.name);
+          var t=fmtTime(m.at);
+          var ticks='';
+          if(m.from==='me'){
+            ticks=m.readAt?' <span class="text-sky-300 font-bold">✓✓</span>':' <span class="text-sky-200">✓</span>';
+          }
+          var txt=m.text||'';
+          var joinMatch=txt.match(/\[JOIN:([^\]]+)\]/);
+          var displayTxt=txt.replace(/\[JOIN:[^\]]+\]/g,'').trim();
+          var joinBtn=joinMatch&&m.from!=='me'?'<button type="button" data-join="'+joinMatch[1]+'" class="mt-2 bg-brand-600 text-white text-xs px-3 py-1 rounded-lg">הצטרף לקבוצה</button>':'';
+          return '<div class="flex '+(m.from==='me'?'justify-start':'justify-end')+'" data-msg-id="'+m.id+'" data-msg-type="private">'
+            +'<div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-sm shadow-sm relative '+(m.from==='me'?'bg-white border text-gray-800 rounded-br-md':'bg-white border text-gray-800 rounded-bl-md')+'">'
+            +'<div class="text-[10px] opacity-70 mb-0.5">'+who+(t?' · '+t:'')+ticks+'</div>'
+            +esc(displayTxt)+joinBtn
+            +'</div></div>';
+        }).join(''):'<div class="h-full flex items-center justify-center"><div class="text-center text-gray-400 text-sm px-6">אין הודעות עדיין<br/><span class="text-xs">כתוב למטה כדי להתחיל</span></div></div>')
+        +'</div>'
+        +'<div class="bg-white border-t px-3 pt-2 flex gap-2 flex-shrink-0" style="padding-bottom:max(10px, env(safe-area-inset-bottom))">'
+        +'<input id="chat-input" class="flex-1 border border-gray-200 rounded-full px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500 bg-gray-50" placeholder="הודעה" autocomplete="off"/>'
+        +'<button type="button" data-a="send" aria-label="שלח" class="w-11 h-11 rounded-full bg-brand-600 text-white flex items-center justify-center flex-shrink-0">➤</button></div></div>';
+    } else if(S.page==='group-chat'){
+      var g=null;for(var i=0;i<S.groups.length;i++)if(S.groups[i].id==S.activeGroup)g=S.groups[i];
+      if(!g){S.page='messages';render();return}
+      var gmsgs=S.groupMsgs||[];
+      h=topNav('messages')+'<div class="flex flex-col bg-gray-50" style="height:calc(100dvh - 56px);max-height:calc(100dvh - 56px)">'
+        +'<div class="flex gap-1.5 px-4 py-2 bg-white border-b">'
+        +'<button type="button" data-a="msg-topic" class="flex-1 py-1.5 rounded-xl text-xs font-medium '+(S.msgTab==='topic'?'bg-brand-600 text-white':'bg-white border')+'">תחום</button>'
+        +'<button type="button" data-a="msg-private" class="flex-1 py-1.5 rounded-xl text-xs font-medium bg-white border">אישי</button>'
+        +'<button type="button" data-a="msg-group" class="flex-1 py-1.5 rounded-xl text-xs font-medium '+(S.msgTab==='group'?'bg-brand-600 text-white':'bg-white border')+'">קבוצת חברים</button>'
+        +'</div>'
+        +'<header class="bg-white border-b px-4 py-3 flex items-center gap-3 flex-shrink-0">'
+        +'<button type="button" data-a="back-group" class="w-11 h-11 rounded-full bg-brand-600 text-white text-lg font-bold flex items-center justify-center">→</button>'
+        +'<div class="flex-1 min-w-0"><h2 class="font-semibold truncate">'+esc(g.name)+'</h2>'
+        +'<button type="button" data-a="show-group-members" class="text-xs text-brand-600 underline text-right">'+esc(g.interest||'')+' · '+(S.groupMembers||[]).length+' חברים</button></div>'
+        +(g.isAdmin?'<button type="button" data-a="manage-group" class="text-sm font-medium bg-brand-600 text-white px-4 py-2 rounded-xl">ניהול קבוצה</button>':'')
+        +'</header>'
+        +(S.pinnedMsg?'<div class="bg-amber-50 border-b px-4 py-2 text-sm flex justify-between items-center"><span>📌 '+esc(S.pinnedMsg)+'</span><button type="button" data-a="unpin" class="text-xs text-gray-500">הסר</button></div>':'')
+        +'<div id="chat-messages" class="flex-1 overflow-y-auto px-3 py-3 space-y-2">'
+        +(gmsgs.length?gmsgs.map(function(m){
+          var sender='';
+          if(m.from==='me') sender='אני';
+          else {
+            var mem=null;
+            for(var j=0;j<(S.groupMembers||[]).length;j++) if(S.groupMembers[j].id===m.fromId){mem=S.groupMembers[j];break}
+            if(mem){
+              sender=esc(mem.name)+(mem.ageGroup?(' · '+ageL(mem.ageGroup)):'');
+            } else {
+              // fallback: search in people
+              var p=null;
+              for(var k=0;k<(S.people||[]).length;k++) if(S.people[k].id===m.fromId){p=S.people[k];break}
+              sender=p?esc(p.name)+(p.ageGroup?(' · '+ageL(p.ageGroup)):'') : 'משתמש';
+            }
+          }
+          var t=fmtTime(m.at);
+          var ticks='';
+          if(m.from==='me'){
+            ticks=m.readAt?' <span class="text-sky-300 font-bold">✓✓</span>':' <span class="text-sky-200">✓</span>';
+          }
+          return '<div class="flex '+(m.from==='me'?'justify-start':'justify-end')+'" data-msg-id="'+m.id+'" data-msg-type="group">'
+            +'<div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-sm relative '+(m.from==='me'?'bg-white border text-gray-800':'bg-white border text-gray-800')+'">'
+            +'<div class="text-[10px] opacity-70 mb-0.5">'+sender+(t?' · '+t:'')+ticks+'</div>'
+            +esc(m.text)
+            +'</div></div>';
+        }).join(''):'<div class="text-center text-gray-400 py-12 text-sm">אין הודעות בקבוצה</div>')
+        +'</div>'
+        +'<div class="bg-white border-t px-3 pt-2 flex gap-2" style="padding-bottom:max(10px,env(safe-area-inset-bottom))">'
+        +'<input id="group-input" class="flex-1 border rounded-full px-4 py-2.5 text-sm" placeholder="הודעה לקבוצה"/>'
+        +'<button type="button" data-a="send-group" class="w-11 h-11 rounded-full bg-brand-600 text-white">➤</button></div></div>';
+    } else if(S.page==='group-members'){
+      var g=null;for(var i=0;i<S.groups.length;i++)if(S.groups[i].id==S.activeGroup)g=S.groups[i];
+      if(!g){S.page='messages';render();return}
+      h=topNav('messages')+'<div class="px-4 pt-4 pb-8">'
+        +'<div class="flex gap-1.5 mb-4">'
+        +'<button type="button" data-a="msg-topic" class="flex-1 py-2 rounded-xl text-xs font-medium bg-white border">תחום</button>'
+        +'<button type="button" data-a="msg-private" class="flex-1 py-2 rounded-xl text-xs font-medium bg-white border">אישי</button>'
+        +'<button type="button" data-a="msg-group" class="flex-1 py-2 rounded-xl text-xs font-medium bg-brand-600 text-white">קבוצת חברים</button>'
+        +'</div>'
+        +'<button type="button" data-a="back-to-group-chat" class="w-11 h-11 rounded-full bg-brand-600 text-white text-lg font-bold flex items-center justify-center mb-4">→</button>'
+        +'<h1 class="text-2xl font-bold mb-1">'+esc(g.name)+'</h1>'
+        +'<p class="text-sm text-gray-500 mb-4">חברי הקבוצה ('+(S.groupMembers||[]).length+')</p>'
+        +(S.groupMembers||[]).map(function(m){
+          return '<div class="flex items-center gap-3 p-3 bg-white rounded-xl border mb-2">'
+            +'<div class="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center font-bold text-brand-700 overflow-hidden cursor-pointer" data-view="'+m.id+'">'+(m.photo_url?'<img src="'+esc(m.photo_url)+'" class="w-full h-full object-cover"/>':m.name.charAt(0))+'</div>'
+            +'<div class="flex-1"><span class="font-medium">'+esc(m.name)+'</span>'
+            +(m.ageGroup?' <span class="text-xs text-gray-400">· '+ageL(m.ageGroup)+'</span>':'')
+            +(m.role==='admin'?' <span class="text-xs text-brand-600">(מנהל)</span>':'')
+            +'</div></div>';
+        }).join('')
+        +'</div>';
+    } else if(S.page==='new-group'){
+      var myInts=(S.interests||[]).filter(function(i){return (S.selected||[]).indexOf(i.id)>=0}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'','he')});
+      h=topNav('messages')+'<div class="px-4 pt-6 pb-8">'
+        +'<button type="button" data-a="back-group" class="w-11 h-11 rounded-full bg-brand-600 text-white text-lg font-bold flex items-center justify-center mb-4">→</button>'
+        +'<h1 class="text-2xl font-bold mb-4">צור קבוצה</h1>'
+        +'<input id="gname" placeholder="שם הקבוצה" class="w-full border rounded-xl px-4 py-3 mb-3"/>'
+        +'<select id="ginterest" class="w-full border rounded-xl px-4 py-3 mb-4"><option value="">בחר תחום עניין שלך</option>'
+        +myInts.map(function(i){return '<option value="'+esc(i.name)+'">'+esc(i.name)+'</option>'}).join('')
+        +'</select>'
+        +(myInts.length===0?'<p class="text-sm text-amber-600 mb-3">בחר תחומי עניין בפרופיל קודם</p>':'')
+        +'<button type="button" data-a="create-group" class="w-full bg-brand-600 text-white py-3.5 rounded-xl font-medium">צור קבוצה</button></div>';
+    } else if(S.page==='manage-group'){
+      var g=null;for(var i=0;i<S.groups.length;i++)if(S.groups[i].id==S.activeGroup)g=S.groups[i];
+      if(!g){S.page='messages';render();return}
+      var memberIds={};(S.groupMembers||[]).forEach(function(m){memberIds[m.id]=true});
+      var uid=S.session.user.id,matchIds={};
+      S.matches.forEach(function(m){matchIds[m.from_user===uid?m.to_user:m.from_user]=true});
+      var canAdd=S.people.filter(function(u){return matchIds[u.id]&&!memberIds[u.id]});
+      h=topNav('messages')+'<div class="px-4 pt-4 pb-8">'
+        +'<div class="flex gap-1.5 mb-4">'
+        +'<button type="button" data-a="msg-topic" class="flex-1 py-2 rounded-xl text-xs font-medium bg-white border">תחום</button>'
+        +'<button type="button" data-a="msg-private" class="flex-1 py-2 rounded-xl text-xs font-medium bg-white border">אישי</button>'
+        +'<button type="button" data-a="msg-group" class="flex-1 py-2 rounded-xl text-xs font-medium bg-brand-600 text-white">קבוצת חברים</button>'
+        +'</div>'
+        +'<button type="button" data-a="back-group" class="w-11 h-11 rounded-full bg-brand-600 text-white text-lg font-bold flex items-center justify-center mb-4">→</button>'
+        +'<h1 class="text-2xl font-bold mb-1">ניהול: '+esc(g.name)+'</h1>'
+        +'<div class="flex items-center justify-between bg-white border rounded-xl p-3 mb-4">'
+        +'<span class="text-sm font-medium">עריכת מנהל בלבד</span>'
+        +'<button type="button" data-a="toggle-admins-only" class="px-4 py-1.5 rounded-full text-sm font-medium '+(S.adminsOnly?'bg-brand-600 text-white':'bg-gray-200')+'">'+(S.adminsOnly?'דלוק':'כבוי')+'</button>'
+        +'</div>'
+        +'<p class="text-xs text-gray-400 mb-4">'+(S.adminsOnly?'רק המנהל יכול לכתוב':'כולם יכולים לכתוב')+'</p>'
+        +'<p class="text-sm text-gray-500 mb-4">חברים בקבוצה</p>'
+        +(S.groupMembers||[]).map(function(m){
+          return '<div class="flex items-center gap-3 p-3 bg-white rounded-xl border mb-2">'
+            +'<div class="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center font-bold text-brand-700">'+m.name.charAt(0)+'</div>'
+            +'<div class="flex-1"><span class="font-medium">'+esc(m.name)+'</span>'+(m.role==='admin'?' <span class="text-xs text-gray-400">(מנהל)</span>':'')+'</div>'
+            +(m.id!==uid?'<button type="button" data-a="remove-from-group" data-uid="'+m.id+'" class="text-xs text-red-500 font-medium">הסר</button>':'')
+            +'</div>';
+        }).join('')
+        +'<h2 class="text-sm font-semibold text-gray-600 mt-6 mb-2">הוסף מההתאמות</h2>'
+        +(canAdd.length?canAdd.map(function(u){
+          return '<div class="flex items-center gap-3 p-3 bg-white rounded-xl border mb-2">'
+            +'<div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center font-bold">'+u.name.charAt(0)+'</div>'
+            +'<div class="flex-1">'+esc(u.name)+'</div>'
+            +'<button type="button" data-a="add-to-group" data-uid="'+u.id+'" class="text-sm bg-brand-600 text-white px-3 py-1.5 rounded-lg">הוסף</button></div>';
+        }).join(''):'<p class="text-sm text-gray-400">אין התאמות להוספה</p>')
+        +'</div>';
+    } else if(S.page==='more-details'){
+      h=topNav('profile')+'<div class="px-4 pt-4 pb-28">'
+        +'<div class="flex items-center gap-3 mb-3">'
+        +'<button type="button" data-a="back-profile" class="w-10 h-10 rounded-full bg-brand-600 text-white text-lg font-bold flex items-center justify-center flex-shrink-0">→</button>'
+        +'<h1 class="text-xl font-bold">עריכת פרופיל</h1></div>'
+        +'<div class="flex items-center gap-3 mb-3">'
+        +'<div class="w-16 h-16 rounded-full bg-brand-100 flex items-center justify-center text-2xl font-bold text-brand-700 overflow-hidden flex-shrink-0">'+(p.photo_url?'<img src="'+esc(p.photo_url)+'" class="w-full h-full object-cover"/>':(p.first_name||'?').charAt(0))+'</div>'
+        +'<div class="flex gap-2">'
+        +'<label class="text-sm font-medium text-brand-600 cursor-pointer bg-brand-50 px-3 py-1.5 rounded-lg">מהגלריה<input type="file" id="photo-input" accept="image/*" class="hidden"/></label>'
+        +'<label class="text-sm font-medium text-brand-600 cursor-pointer bg-brand-50 px-3 py-1.5 rounded-lg">צלם<input type="file" id="photo-camera" accept="image/*" capture="user" class="hidden"/></label>'
+        +'</div></div>'
+        +'<div class="space-y-2">'
+        +'<div class="flex items-center gap-2"><span class="text-sm text-gray-500 w-28 text-right flex-shrink-0">שם פרטי</span><input id="fn" value="'+esc(p.first_name||'')+'" class="flex-1 border rounded-xl px-3 py-2.5"/></div>'
+        +'<div class="flex items-center gap-2"><span class="text-sm text-gray-500 w-28 text-right flex-shrink-0">שם משפחה</span><input id="ln" value="'+esc(p.last_name||'')+'" class="flex-1 border rounded-xl px-3 py-2.5"/></div>'
+        +'<div class="flex items-center gap-2"><span class="text-sm text-gray-500 w-28 text-right flex-shrink-0">טלפון</span><input id="phone" value="'+esc(p.phone||'')+'" class="flex-1 border rounded-xl px-3 py-2.5" dir="ltr"/></div>'
+        +'<div class="flex items-center gap-2"><span class="text-sm text-gray-500 w-28 text-right flex-shrink-0">מייל</span><input id="email" value="'+esc((S.session&&S.session.user.email)||'')+'" class="flex-1 border rounded-xl px-3 py-2.5 bg-gray-50" disabled/></div>'
+        +'<div class="flex items-center gap-2"><span class="text-sm text-gray-500 w-28 text-right flex-shrink-0">גיל</span>'
+        +'<select id="age-select" class="flex-1 border rounded-xl px-3 py-2.5 bg-white">'
+        +'<option value="adult"'+(p.age_group==='adult'?' selected':'')+'>מבוגר/ת</option>'
+        +'<option value="teen"'+(p.age_group==='teen'?' selected':'')+'>נער/ה</option>'
+        +'<option value="child"'+(p.age_group==='child'?' selected':'')+'>ילד/ה</option>'
+        +'</select></div>'
+        +'<div id="parent-email-row" class="flex items-center gap-2"'+(p.age_group==='child'?'':' style="display:none"')+'><span class="text-sm text-gray-500 w-28 text-right flex-shrink-0">אימייל הורה</span><input id="parent-email" type="email" value="'+esc(p.parent_email||'')+'" placeholder="parent@email.com" class="flex-1 border border-amber-300 rounded-xl px-3 py-2.5" dir="ltr"/></div>'
+        +'<p id="parent-email-note" class="text-xs text-amber-800">מעבר לקבוצת ילד/ה, או מעבר בין קבוצות גיל, מאפס את אישור ההורה.</p>'
+        +'<div class="flex items-center gap-2"><span class="text-sm text-gray-500 w-28 text-right flex-shrink-0">מגדר</span>'
+        +'<select id="gender-select" class="flex-1 border rounded-xl px-3 py-2.5 bg-white">'
+        +'<option value=""'+(p.gender==null||p.gender===''?' selected':'')+'>בחר</option>'
+        +'<option value="male"'+(p.gender==='male'?' selected':'')+'>זכר</option>'
+        +'<option value="female"'+(p.gender==='female'?' selected':'')+'>נקבה</option>'
+        +'</select></div>'
+        +'<div class="flex items-center gap-2"><span class="text-sm text-gray-500 w-28 text-right flex-shrink-0">מקום מגורים</span><input id="hood" value="'+esc(p.neighborhood||'')+'" class="flex-1 border rounded-xl px-3 py-2.5"/></div>'
+        +'<div class="flex items-center gap-2"><span class="text-sm text-gray-500 w-28 text-right flex-shrink-0">מקום עבודה</span><input id="work" value="'+esc(p.workplace||'')+'" class="flex-1 border rounded-xl px-3 py-2.5"/></div>'
+        +'<div class="flex items-center gap-2 relative"><span class="text-sm text-gray-500 w-28 text-right flex-shrink-0">העיר שגדלתי</span>'
+        +'<input id="hometown" value="'+esc(p.hometown||'')+'" class="flex-1 border rounded-xl px-3 py-2.5" autocomplete="off"/>'
+        +'<div id="city-suggestions" class="absolute z-10 bg-white border rounded-xl mt-1 w-full max-h-40 overflow-y-auto hidden left-0 right-28"></div>'
+        +'</div>'
+        +'</div>'
+        +'<div class="mt-8 flex justify-end">'
+        +'<button type="button" data-a="save-more" class="bg-brand-600 text-white px-10 py-3.5 rounded-xl font-medium shadow-lg">סגור</button>'
+        +'</div></div>';
+    } else if(S.page==='stats'){
+      var st=S.stats||{};
+      var um=st.userMap||{};
+      function namesList(ids){return (ids||[]).map(function(id){return um[id]||'משתמש'}).join(', ')||'אין'}
+      var detailHtml='';
+      if(S.statsDetail){
+        var d=S.statsDetail;
+        var content=d.html||esc(d.names||'').replace(/\n/g,'<br>');
+        detailHtml='<div class="fixed inset-0 z-[90] flex items-end sm:items-center justify-center"><div class="absolute inset-0 bg-black/50" data-a="close-stats-detail"></div>'
+          +'<div class="relative bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md mx-auto p-5 max-h-[80vh] overflow-y-auto shadow-2xl">'
+          +'<div class="flex justify-between items-center mb-4 pb-3 border-b border-gray-200">'
+          +'<h3 class="font-bold text-xl text-gray-800">'+esc(d.title)+'</h3>'
+          +'<button type="button" data-a="close-stats-detail" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center text-lg">✕</button></div>'
+          +'<div class="text-sm leading-relaxed">'+content+'</div></div></div>';
+      }
+      var intHtml=(st.byInterest||[]).filter(function(i){return i.count>0}).slice(0,15).map(function(i){
+        return '<div class="flex justify-between py-2 border-b cursor-pointer hover:bg-gray-50" data-stats-detail="interest" data-id="'+i.id+'"><span>'+esc(i.name)+'</span><span class="font-medium text-brand-600">'+i.count+'</span></div>';
+      }).join('');
+      var ageHtml=Object.keys(st.byAge||{}).map(function(k){
+        var cnt=(st.byAge[k]||[]).length;
+        return '<div class="flex justify-between py-2 cursor-pointer hover:bg-gray-50" data-stats-detail="age" data-key="'+k+'"><span>'+esc(ageL(k)||k)+'</span><span class="font-medium text-brand-600">'+cnt+'</span></div>';
+      }).join('');
+      var genderHtml=Object.keys(st.byGender||{}).map(function(k){
+        var cnt=(st.byGender[k]||[]).length;
+        return '<div class="flex justify-between py-2 cursor-pointer hover:bg-gray-50" data-stats-detail="gender" data-key="'+k+'"><span>'+esc(k)+'</span><span class="font-medium text-brand-600">'+cnt+'</span></div>';
+      }).join('');
+      h=topNav('profile')+'<div class="px-4 pt-4 pb-8">'
+        +'<div class="flex justify-between items-center mb-4"><h1 class="text-2xl font-bold">📊 סטטיסטיקות</h1>'
+        +'<button type="button" data-a="back-profile" class="text-brand-600 text-sm">← חזרה</button></div>'
+        +'<div class="grid grid-cols-2 gap-3 mb-4">'
+        +'<div class="bg-white rounded-xl border p-3 text-center cursor-pointer" data-stats-detail="all"><div class="text-2xl font-bold text-brand-600">'+(st.totalUsers||0)+'</div><div class="text-xs text-gray-500">משתמשים</div></div>'
+        +'<div class="bg-white rounded-xl border p-3 text-center cursor-pointer" data-stats-detail="active"><div class="text-2xl font-bold text-brand-600">'+(st.activeUsers||0)+'</div><div class="text-xs text-gray-500">פעילים</div></div>'
+        +'<div class="bg-white rounded-xl border p-3 text-center cursor-pointer" data-stats-detail="messages"><div class="text-2xl font-bold text-brand-600">'+(st.totalMessages||0)+'</div><div class="text-xs text-gray-500">הודעות</div></div>'
+        +'<div class="bg-white rounded-xl border p-3 text-center cursor-pointer" data-stats-detail="groups"><div class="text-2xl font-bold text-brand-600">'+(st.totalGroups||0)+'</div><div class="text-xs text-gray-500">קבוצות</div></div>'
+        +'<div class="bg-white rounded-xl border p-3 text-center cursor-pointer" data-stats-detail="matches"><div class="text-2xl font-bold text-brand-600">'+(st.totalMatches||0)+'</div><div class="text-xs text-gray-500">חברויות</div></div>'
+        +'</div>'
+        +'<div class="bg-white rounded-xl border p-3 mb-3"><h3 class="font-semibold mb-2">לפי תחום (לחץ לפירוט)</h3>'+intHtml+'</div>'
+        +'<div class="bg-white rounded-xl border p-3 mb-3"><h3 class="font-semibold mb-2">לפי גיל</h3>'+ageHtml+'</div>'
+        +'<div class="bg-white rounded-xl border p-3 mb-3"><h3 class="font-semibold mb-2">לפי מגדר</h3>'+genderHtml+'</div>'
+        +'</div>'+detailHtml;
+    } else if(S.page==='profile'){
+      var myName=((p.first_name||'')+' '+(p.last_name||'')).trim()||'הפרופיל שלי';
+      h=topNav('profile')+'<div class="px-4 pt-4 pb-8">'
+        +'<div class="flex justify-between items-center mb-4"><h1 class="text-2xl font-bold">הפרופיל שלי</h1>'
+        +'<div class="flex gap-2">'
+        +'<a href="https://wa.me/?text='+encodeURIComponent('מוזמן להתחבר לאפליקציית Match – מחברים אנשים קרובים לפי תחומי עניין. נכנסים, בוחרים תחומי עניין ומתאמים בקלות\n\nhttps://foundmatch.netlify.app')+'" target="_blank" class="text-sm font-medium bg-brand-600 text-white px-3 py-2 rounded-xl">הזמן חבר</a>'
+        +helpBtn()
+        +'<a href="https://wa.me/972505729550?text='+encodeURIComponent('שלום מיכל, אשמח לייעוץ פנסיוני')+'" target="_blank" class="text-sm font-medium bg-emerald-700 text-white px-3 py-2 rounded-xl">📈 ייעוץ פנסיוני</a>'
+        +'</div></div>'
+        +'<div class="bg-white rounded-2xl border p-4 flex items-center gap-4 mb-4 shadow-sm cursor-pointer" data-a="more-details">'
+        +'<div class="w-16 h-16 rounded-full bg-brand-100 flex items-center justify-center text-2xl font-bold text-brand-700 overflow-hidden flex-shrink-0">'+(p.photo_url?'<img src="'+esc(p.photo_url)+'" class="w-full h-full object-cover"/>':(p.first_name||'?').charAt(0))+'</div>'
+        +'<div class="flex-1 min-w-0"><h3 class="font-semibold">'+esc(myName)+'</h3>'
+        +'<p class="text-sm text-gray-500">'+esc(p.neighborhood||'לא צוין')+(p.age_group?' · '+ageL(p.age_group):'')+'</p></div>'
+        +'</div>'
+        +'<h2 class="text-sm font-semibold text-gray-700 mb-2">תחומי עניין</h2>'
+        +'<div class="space-y-2 mb-4">'+catsHTML()+'</div>'
+        +(function(){var n=((p.first_name||'')+' '+(p.last_name||'')).trim();var allowed=['אסי שרון','מיכל שרון','ויקטור תמאם'];if(allowed.indexOf(n)>=0)return '<button type="button" data-a="show-stats" class="mt-4 text-sm text-brand-600 w-full">📊 סטטיסטיקות</button>';return ''})()
+        +'<button type="button" data-a="enable-push" class="mt-4 text-sm text-brand-700 w-full">הפעל התראות</button>'
+        +'<button type="button" data-a="logout" class="mt-2 text-sm text-gray-400 w-full">התנתק</button></div>';
+    } else h='<p class="p-8 text-center text-gray-400">טוען...</p>';
+
+    if(S.showGroupMsg){
+      var recUsers=getFilteredUsers().filter(function(u){return !isBlockedUser(u.id)});
+      if(!S.gmsgRecipients) S.gmsgRecipients={};
+      recUsers.forEach(function(u){if(S.gmsgRecipients[u.id]===undefined)S.gmsgRecipients[u.id]=true});
+      var recHtml=recUsers.map(function(u){
+        var sel=S.gmsgRecipients[u.id];
+        return '<div class="flex items-center gap-3 p-2 bg-white rounded-xl border mb-1">'
+          +'<button type="button" data-gmsg-toggle="'+u.id+'" class="w-8 h-8 rounded-full flex items-center justify-center '+(sel?'bg-brand-600 text-white':'bg-white border-2 border-gray-300')+'">'+(sel?'✓':'')+'</button>'
+          +'<div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-sm font-bold">'+(u.photo_url?'<img src="'+esc(u.photo_url)+'" class="w-full h-full object-cover rounded-full"/>':u.name.charAt(0))+'</div>'
+          +'<span class="flex-1 text-sm">'+esc(u.name)+'</span>'
+          +'</div>';
+      }).join('');
+      h+='<div class="fixed inset-0 z-[70] flex items-end justify-center"><div class="absolute inset-0 bg-black/40" data-a="close-group-msg"></div>'
+        +'<div class="relative bg-white rounded-t-3xl w-full max-w-lg p-6 max-h-[80vh] overflow-y-auto" onclick="event.stopPropagation()">'
+        +'<h2 class="text-xl font-bold mb-4">שלח הזמנה</h2>'
+        +'<div class="mb-3"><span class="text-sm text-gray-600">סוג:</span>'
+        +'<div class="flex gap-2 mt-1">'
+        +'<div class="flex-1 flex items-center gap-1"><button type="button" data-a="gmsg-online" class="flex-1 py-2 rounded-xl text-sm '+(S.gmsgType!=='date'?'bg-brand-600 text-white':'bg-gray-100')+'">Online (24 שעות)</button><button type="button" data-a="info-online" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 text-sm font-bold">ⓘ</button></div>'
+        +'<div class="flex-1 flex items-center gap-1"><button type="button" data-a="gmsg-date" class="flex-1 py-2 rounded-xl text-sm '+(S.gmsgType==='date'?'bg-brand-600 text-white':'bg-gray-100')+'">מתוזמן</button><button type="button" data-a="info-date" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 text-sm font-bold">ⓘ</button></div>'
+        +'</div></div>'
+        +(S.gmsgType==='date'?'<div class="mb-3"><input type="datetime-local" id="gmsg-datetime" class="w-full border rounded-xl px-3 py-2"/></div>':'')
+        +'<textarea id="gmsg-text" placeholder="כתוב את ההודעה..." class="w-full border rounded-xl px-3 py-2 h-20 mb-3"></textarea>'
+        +'<p class="text-sm text-gray-500 mb-2">נמענים ('+recUsers.filter(function(u){return S.gmsgRecipients[u.id]}).length+'/'+recUsers.length+'):</p>'
+        +'<div class="mb-3 max-h-40 overflow-y-auto">'+recHtml+'</div>'
+        +'<button type="button" data-a="send-group-msg" class="w-full bg-brand-600 text-white py-3 rounded-xl font-medium">שלח</button>'
+        +'</div></div>';
+    }
+    if(S.viewing){
+      var v=S.viewing,matched=isMatched(v.id);
+      h+='<div class="fixed inset-0 z-[60] flex items-end justify-center" data-a="close"><div class="absolute inset-0 bg-black/40"></div>'
+        +'<div class="relative bg-white rounded-t-3xl w-full max-w-lg p-6" onclick="event.stopPropagation()">'
+        +'<div class="flex justify-between items-center mb-4">'
+        +'<button type="button" data-a="open-report" data-uid="'+v.id+'" class="text-sm text-red-500 font-medium">דווח</button>'
+        +(matched?'<button type="button" data-chat="'+v.id+'" class="bg-brand-600 text-white px-5 py-2 rounded-xl text-sm">צ\'אט</button>':'<button type="button" data-like="'+v.id+'" class="bg-brand-600 text-white px-5 py-2 rounded-xl text-sm">הוסף כחבר/ה</button>')
+        +'</div>'
+        +'<div class="text-center mb-4"><div class="w-20 h-20 mx-auto rounded-full bg-brand-100 flex items-center justify-center text-3xl font-bold text-brand-700 mb-3 overflow-hidden">'+(v.photo_url?'<img src="'+esc(v.photo_url)+'" class="w-full h-full object-cover"/>':v.name.charAt(0))+'</div>'
+        +'<h2 class="text-xl font-bold">'+esc(v.name)+'</h2></div>'
+        +'<div class="space-y-2 text-sm mb-6">'
+        +'<div class="flex justify-between border-b pb-2"><span class="text-gray-500">שם פרטי</span><span>'+esc((v.name||'').split(' ')[0]||'')+'</span></div>'
+        +'<div class="flex justify-between border-b pb-2"><span class="text-gray-500">שם משפחה</span><span>'+esc((v.name||'').split(' ').slice(1).join(' ')||'')+'</span></div>'
+        +'<div class="flex justify-between border-b pb-2"><span class="text-gray-500">טלפון</span><span dir="ltr">'+esc(v.phone||'—')+'</span></div>'
+        +'<div class="flex justify-between border-b pb-2"><span class="text-gray-500">גיל</span><span>'+esc(ageL(v.ageGroup)||'—')+'</span></div>'
+        +'<div class="flex justify-between border-b pb-2"><span class="text-gray-500">מגדר</span><span>'+esc(v.gender==='male'?'זכר':v.gender==='female'?'נקבה':'—')+'</span></div>'
+        +'<div class="flex justify-between border-b pb-2"><span class="text-gray-500">מקום מגורים</span><span>'+esc(v.neighborhood||'—')+'</span></div>'
+        +'<div class="flex justify-between border-b pb-2"><span class="text-gray-500">מקום עבודה</span><span>'+esc(v.workplace||'—')+'</span></div>'
+        +'<div class="flex justify-between"><span class="text-gray-500">העיר שגדלתי</span><span>'+esc(v.hometown||'—')+'</span></div>'
+        +'</div>'
+        +'<div class="flex justify-end mt-6 pb-4">'
+        +'<button type="button" data-a="close" class="bg-brand-600 text-white px-10 py-3.5 rounded-xl font-medium shadow-lg">סגור</button>'
+        +'</div></div></div>';
+    }
+    if(S.showGroupInfo){
+      var members=S.groupMembers||[];
+      h+='<div class="fixed inset-0 z-[60] flex items-end justify-center"><div class="absolute inset-0 bg-black/40" data-a="close-group-info"></div>'
+        +'<div class="relative bg-white rounded-t-3xl w-full max-w-lg p-6" onclick="event.stopPropagation()">'
+        +'<h2 class="text-xl font-bold mb-4">חברי הקבוצה ('+members.length+')</h2>'
+        +(members.length?members.map(function(m){
+          return '<div class="flex items-center gap-3 p-2 border-b"><div class="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center font-bold text-brand-700">'+esc((m.name||'?').charAt(0))+'</div><span>'+esc(m.name||'משתמש')+'</span></div>';
+        }).join(''):'<p class="text-gray-400">אין חברים</p>')
+        +'<button type="button" data-a="close-group-info" class="mt-4 w-full bg-brand-600 text-white py-3 rounded-xl font-medium">סגור</button>'
+        +'</div></div>';
+    }
+    if(S.showReport){
+      h+='<div class="fixed inset-0 z-[70] flex items-end justify-center"><div class="absolute inset-0 bg-black/40" data-a="close-report"></div>'
+        +'<div class="relative bg-white rounded-t-3xl w-full max-w-lg p-6" onclick="event.stopPropagation()">'
+        +'<h2 class="text-xl font-bold mb-4">דווח</h2>'
+        +'<select id="report-reason" class="w-full border rounded-xl px-4 py-3 mb-3">'
+        +'<option value="ספאם / פרסומות">ספאם / פרסומות</option>'
+        +'<option value="חשבון מזוייף">חשבון מזוייף</option>'
+        +'<option value="התנהגות פוגענית">התנהגות פוגענית</option>'
+        +'<option value="אחר">אחר (מלל חופשי)</option>'
+        +'</select>'
+        +'<textarea id="report-text" class="w-full border rounded-xl px-4 py-3 mb-4 h-24" placeholder="פרטים נוספים (אופציונלי)"></textarea>'
+        +'<button type="button" data-a="send-report" class="w-full bg-brand-600 text-white py-3.5 rounded-xl font-medium">שלח</button>'
+        +'</div></div>';
+    }
+    if(S.showLogoutConfirm){
+      h+='<div class="fixed inset-0 z-[90] flex items-center justify-center p-6"><div class="absolute inset-0 bg-black/40"></div>'
+        +'<div class="relative bg-white rounded-2xl p-6 max-w-sm w-full text-center shadow-xl" onclick="event.stopPropagation()">'
+        +'<h2 class="text-xl font-bold mb-2">התנתקות</h2>'
+        +'<p class="text-sm text-gray-600 mb-5">האם להתנתק מהחשבון?</p>'
+        +'<div class="flex gap-3">'
+        +'<button type="button" data-a="logout-cancel" class="flex-1 border py-3 rounded-xl">חזור</button>'
+        +'<button type="button" data-a="logout-confirm" class="flex-1 bg-brand-600 text-white py-3 rounded-xl">המשך</button>'
+        +'</div></div></div>';
+    }
+    if(S.showParentApproved){
+      h+='<div class="fixed inset-0 z-[80] flex items-center justify-center p-6" data-a="dismiss-parent-ok"><div class="absolute inset-0 bg-black/40"></div>'
+        +'<div class="relative bg-white rounded-2xl p-6 max-w-sm w-full text-center shadow-xl" onclick="event.stopPropagation()">'
+        +'<div class="text-4xl mb-3">✅</div><h2 class="text-xl font-bold mb-2">ההורים אישרו</h2>'
+        +'<p class="text-sm text-gray-600 mb-5">אפשר להשתמש בגילוי, התאמות והודעות.</p>'
+        +'<button type="button" data-a="dismiss-parent-ok" class="w-full bg-brand-600 text-white py-3 rounded-xl font-medium">המשך</button></div></div>';
+    }
+    h+=fab();h+=contactBtn();h+=contactModal();h+=helpModal();h+=tutorialModal();h+=termsModal();h+=privacyModal();h+=gmsgInfoModal();
+    app.innerHTML=h;bind();
+  }catch(err){
+    var a=$('app');if(a)a.innerHTML='<div class="p-6"><h1 class="font-bold text-xl">שגיאה</h1><pre class="text-xs bg-red-50 p-3 mt-2" dir="ltr">'+esc(err.message||err)+'</pre></div>';
+    console.error(err);
+  }
+}
+
+function bind(){
+  var f=$('auth-form');
+  if(f)f.onsubmit=async function(e){
+    e.preventDefault();S.err='';S.busy=true;render();
+    var fd=new FormData(f);
+    try{
+      if(S.authMode==='signup'){
+        if(fd.get('password')!==fd.get('password2')){S.err='הסיסמאות לא תואמות';S.busy=false;render();return}
+        var r=await sb.auth.signUp({email:fd.get('email'),password:fd.get('password'),options:{data:{first_name:fd.get('fn')||'',last_name:fd.get('ln')||''}}});
+        if(r.error)throw r.error;S.session=r.data.session;
+        if(!r.data.session){toast('אשר מייל אם נדרש, ואז התחבר');S.authMode='login';S.busy=false;render();return}
+      }else{
+        var r2=await sb.auth.signInWithPassword({email:fd.get('email'),password:fd.get('password')});
+        if(r2.error)throw r2.error;S.session=r2.data.session;
+      }
+      S.promptPushAfterLogin=true;
+      await afterLogin();
+    }catch(err){S.err=err.message||'שגיאה';S.busy=false;render()}
+  };
+
+  document.querySelectorAll('[data-a]').forEach(function(el){
+    el.addEventListener('click',async function(e){
+      e.stopPropagation();
+      var a=el.getAttribute('data-a');
+      try{
+        if(a==='save-cfg'){
+          if(!adminConfigOn()) return;
+          S.cfgUrl=val('cfg-url');S.cfgKey=val('cfg-key');
+          localStorage.setItem('match_sb_url',S.cfgUrl);localStorage.setItem('match_sb_key',S.cfgKey);
+          S.err='';await boot();
+        }
+        else if(a==='back-auth'){
+          if(!S.cfgUrl||!S.cfgKey){S.cfgUrl=BUILTIN_URL;S.cfgKey=BUILTIN_KEY;sb=client()}
+          S.page='auth';S.err='';render();
+        }
+        else if(a==='clear-cfg'){
+          if(!adminConfigOn()) return;
+          localStorage.removeItem('match_sb_url');localStorage.removeItem('match_sb_key');
+          S.cfgUrl='';S.cfgKey='';S.session=null;sb=null;S.page='setup';render();
+        }
+        else if(a==='close'){S.viewing=null;render()}
+        else if(a==='toggle-auth'){S.authMode=S.authMode==='login'?'signup':'login';S.err='';render()}
+        else if(a==='forgot-pass'){
+          var email=prompt('הכנס את האימייל שלך:');
+          if(email){
+            sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin}).then(function(r){
+              if(r.error)toast(r.error.message);
+              else toast('נשלח מייל לאיפוס סיסמה');
+            });
+          }
+        }
+        else if(a.indexOf('mf-')===0){var id=Number(a.slice(3));if(!S.matchFilterOn)S.matchFilterOn=[];var ix=S.matchFilterOn.indexOf(id);if(ix>=0)S.matchFilterOn.splice(ix,1);else S.matchFilterOn.push(id);try{localStorage.setItem('match_filter_on',JSON.stringify(S.matchFilterOn))}catch(e){}render()}
+        else if(a.indexOf('tog-')===0){
+          var id=Number(a.slice(4));
+          var ix=S.selected.indexOf(id);
+          if(ix>=0)S.selected.splice(ix,1);else S.selected.push(id);
+          render();
+          // שמירה אוטומטית
+          saveMyInterests().catch(function(){});
+        }
+        else if(a.indexOf('age-')===0){S.ageDraft=a.slice(4);render()}
+        else if(a.indexOf('cat-')===0){var c=a.slice(4);S.openCats[c]=!S.openCats[c];render()}
+        else if(a==='next'){S.page='onboarding-details';render()}
+        else if(a==='skip-onboard'){S.page='profile';render()}
+        else if(a==='back'){S.page='onboarding-interests';render()}
+        else if(a==='finish'){
+          var age=S.ageDraft||(S.profile&&S.profile.age_group)||null;
+          var fin={first_name:val('fn'),last_name:val('ln'),phone:val('phone'),neighborhood:val('hood'),workplace:val('work'),age_group:age};
+          var pe='';
+          if(isMinorGroup(age)){
+            pe=val('parent-email');
+            if(!pe||pe.indexOf('@')<0){toast('חובה אימייל הורה לאישור');return}
+            fin.parent_email=pe;
+          }
+          S.busy=true;render();
+          var prevAge=S.savedAgeGroup||'';
+          await saveProfile(fin);
+          await saveMyInterests();
+          if(isMinorGroup(age)){
+            try{await issueParentApproval(pe)}catch(errTok){S.busy=false;toast(errTok.message||'שגיאה ביצירת קישור להורה');S.page='onboarding-details';render();return}
+            S.page='waiting-parent';S.busy=false;toast('ממתין לאישור הורה');render();return;
+          }
+          if(prevAge&&prevAge!==age){
+            rememberParentToken('');
+            if(S.profile) S.profile.parent_approved=false;
+          }
+          await loadPeople();S.busy=false;S.page='discover';toast('ברוך הבא!');render();
+        }
+        else if(a==='open-report'){S.showReport=true;S.reportUid=el.getAttribute('data-uid');render()}
+        else if(a==='close-report'){S.showReport=false;render()}
+        else if(a==='send-report'){
+          var reason=val('report-reason')||'';
+          var text=val('report-text')||'';
+          var reported=null;
+          for(var i=0;i<S.people.length;i++)if(S.people[i].id===S.reportUid){reported=S.people[i];break}
+          var msg='דיווח על משתמש:\nשם: '+(reported?reported.name:'')+'\nסיבה: '+reason+(text?'\nפרטים: '+text:'');
+          window.open('https://wa.me/972505729550?text='+encodeURIComponent(msg),'_blank');
+          S.showReport=false;
+          toast('הדיווח נשלח');
+          render();
+        }
+        else if(a==='block-user'){
+          var uid=el.getAttribute('data-uid');
+          var isBlocked=isBlockedUser(uid);
+          if(isBlocked){
+            if(!confirm('לבטל את החסימה?')) return;
+            try{
+              await sb.from('blocks').delete().eq('blocker_id',S.session.user.id).eq('blocked_id',uid);
+              toast('החסימה בוטלה');
+              try{await loadPeople();await loadMatches()}catch(errBl){}
+              render();
+            }catch(e){toast('שגיאה')}
+          } else {
+            if(!confirm('לחסום את המשתמש? הוא לא יראה אותך ואתה לא תראה אותו.')) return;
+            try{
+              await sb.from('blocks').insert({blocker_id:S.session.user.id,blocked_id:uid});
+              toast('המשתמש נחסם');
+              try{await loadPeople();await loadMatches()}catch(errBl){}
+              render();
+            }catch(e){toast('שגיאה בחסימה')}
+          }
+        }
+        else if(a==='more-details'){S.page='more-details';render()}
+        else if(a==='back-profile'){S.page='profile';render()}
+        else if(a==='save-more'||a==='save-prof'){
+          var ageSel=$('age-select');
+          var genderSel=$('gender-select');
+          var prevAge=S.savedAgeGroup||(S.profile&&S.profile.age_group)||'';
+          var nextAge=ageSel?ageSel.value:(prevAge||null);
+          var ageChanged=String(nextAge||'')!==String(prevAge||'');
+          var fields={
+            first_name:val('fn'),
+            last_name:val('ln'),
+            phone:val('phone'),
+            neighborhood:val('hood'),
+            workplace:val('work'),
+            hometown:val('hometown'),
+            age_group:nextAge,
+            gender:genderSel?genderSel.value:null
+          };
+          if(a==='save-prof') delete fields.hometown;
+          if(a==='save-prof'&&!genderSel) delete fields.gender;
+          var parentEmail=val('parent-email');
+          if(ageChanged&&isMinorGroup(nextAge)){
+            if(!parentEmail||parentEmail.indexOf('@')<0){toast('חובה אימייל הורה לאישור');return}
+            fields.parent_email=parentEmail;
+          }
+          try{
+            if(a==='save-prof') showLoading('שומר...');
+            await saveProfile(fields);
+            if(a==='save-prof'){try{await saveMyInterests()}catch(e2){toast('תחומים: '+(e2.message||e2))}}
+            if(ageChanged&&isMinorGroup(nextAge)){
+              await issueParentApproval(parentEmail);
+              if(a==='save-prof') hideLoading();
+              S.page='waiting-parent';
+              toast('גיל הילד/ה דורש אישור הורה מחדש');
+              render();
+              return;
+            }
+            if(ageChanged){
+              rememberParentToken('');
+              if(S.profile) S.profile.parent_approved=false;
+              toast('קבוצת הגיל השתנתה. אישור ההורה אופס');
+            } else toast('נשמר');
+            try{await loadPeople()}catch(e3){}
+            if(a==='save-prof'){S.busy=false;hideLoading()}
+            if(minorNeedsApproval(S.profile)) S.page='waiting-parent';
+            else S.page='profile';
+            render();
+          }catch(e){
+            if(a==='save-prof'){S.busy=false;hideLoading()}
+            toast('שגיאה בשמירה');
+          }
+        }
+        else if(a==='show-stats'){S.page='stats';loadStats();render()}
+        else if(a==='close-stats-detail'){S.statsDetail=null;render()}
+        else if(a==='logout'){S.showLogoutConfirm=true;render()}
+        else if(a==='logout-cancel'){S.showLogoutConfirm=false;render()}
+        else if(a==='logout-confirm'){
+          S.showLogoutConfirm=false;
+          await sb.auth.signOut();
+          S.session=null;S.profile=null;S.page='auth';
+          render();
+        }
+        else if(a==='copy-parent-link'){
+          var l=S.parentLink||'';
+          if(navigator.clipboard) navigator.clipboard.writeText(l).then(function(){toast('הקישור הועתק')});
+          else prompt('העתק קישור', l);
+        }
+        else if(a==='renew-parent-link'){
+          var renewEmail=val('parent-email')||(S.profile&&S.profile.parent_email)||'';
+          if(!renewEmail||renewEmail.indexOf('@')<0){toast('חובה אימייל הורה');return}
+          try{
+            await issueParentApproval(renewEmail);
+            toast('נוצר קישור חדש. הקישור הקודם בוטל');
+            render();
+          }catch(errRenew){toast(errRenew.message||'שגיאה ביצירת קישור')}
+        }
+        else if(a==='confirm-parent'){
+          if(!sb){S.parentApproveState='error';S.err='לא ניתן להתחבר לשרת';render();return}
+          S.busy=true;S.parentApproveState='confirm';S.err='';render();
+          try{
+            var resp=await fetch(S.cfgUrl+'/functions/v1/parent-approve',{
+              method:'POST',
+              headers:{'Content-Type':'application/json','apikey':S.cfgKey,'Authorization':'Bearer '+S.cfgKey},
+              body:JSON.stringify({token:S.parentApproveToken||''})
+            });
+            var payload={};
+            try{payload=await resp.json()}catch(errJson){}
+            if(resp.ok&&payload.ok){
+              S.parentApproveState='done';
+              try{history.replaceState(null,'',location.pathname+(adminConfigOn()?'?supabase_config=1':''))}catch(errHist){}
+            } else if(resp.status===400){
+              S.parentApproveState='invalid';
+            } else {
+              S.parentApproveState='error';
+              S.err='לא הצלחנו לשמור את האישור. נסו שוב.';
+            }
+          }catch(errConf){
+            S.parentApproveState='error';
+            S.err='לא הצלחנו לשמור את האישור. נסו שוב.';
+          }
+          S.busy=false;render();
+        }
+        else if(a==='enable-push'){
+          await syncPushSubscription({prompt:true});
+        }
+        else if(a==='check-parent'){
+          await ensureProfile();
+          if(S.profile&&S.profile.parent_approved===true){
+            var okKey='match_parent_ok_'+S.session.user.id;
+            localStorage.setItem(okKey,'1');
+            S.showParentApproved=true;
+            S.page='matches';
+            try{await loadPeople();await loadMatches();await loadInbox()}catch(e){}
+            render();
+          } else toast('עדיין ממתין לאישור הורה');
+        }
+        else if(a==='toggle-settings'){S.showSettings=!S.showSettings;render()}
+        else if(a==='open-contact'){S.showSettings=false;S.showContact=true;render()}
+        else if(a==='open-help'){S.showHelp=true;S.helpChat=[{from:'bot',text:'שלום! איך אפשר לעזור? שאל אותי על האפליקציה.'}];render()}
+        else if(a==='close-help'){S.showHelp=false;render()}
+        else if(a==='open-tutorial'){S.showTutorial=true;S.tutorialStep=1;render()}
+        else if(a==='show-terms'){S.showTerms=true;render()}
+        else if(a==='close-terms'){S.showTerms=false;render()}
+        else if(a==='show-privacy'){S.showPrivacy=true;render()}
+        else if(a==='close-privacy'){S.showPrivacy=false;render()}
+        else if(a==='close-tutorial'){S.showTutorial=false;render()}
+        else if(a==='tut-next'){if(S.tutorialStep<4)S.tutorialStep++;render()}
+        else if(a==='tut-prev'){if(S.tutorialStep>1)S.tutorialStep--;render()}
+        else if(a==='tut-1'){S.tutorialStep=1;render()}
+        else if(a==='tut-2'){S.tutorialStep=2;render()}
+        else if(a==='tut-3'){S.tutorialStep=3;render()}
+        else if(a==='tut-4'){S.tutorialStep=4;render()}
+        else if(a==='send-help'){
+          var inp=$('help-input');
+          var q=inp?inp.value.trim():'';
+          if(!q)return;
+          S.helpChat.push({from:'user',text:q});
+          var ans=getHelpAnswer(q);
+          S.helpChat.push({from:'bot',text:ans});
+          render();
+        }
+        else if(a==='close-contact'){S.showContact=false;render()}
+        else if(a==='dismiss-parent-ok'){
+          S.showParentApproved=false;
+          try{
+            var okKey='match_parent_ok_'+S.session.user.id;
+            localStorage.setItem(okKey,'1');
+          }catch(e){}
+          // הסרת כל מגבלה - מעבר לגילוי
+          S.page='discover';
+          try{await loadPeople();await loadMatches();await loadInbox()}catch(e){}
+          render();
+        }
+        else if(a==='close-group-info'){S.showGroupInfo=false;render()}
+        else if(a==='toggle-search'){S.showSearch=!S.showSearch;render()}
+        else if(a==='back-chat'){
+          if(window._chatRefresh){clearInterval(window._chatRefresh);window._chatRefresh=null}
+          S.activeChat=null;S.page='messages';try{await loadInbox();await loadGroups()}catch(e){}render()
+        }
+        else if(a==='group-msg'){S.gmsgRecipients=null;S.showGroupMsg=true;render()}
+        else if(a==='gmsg-online'){S.gmsgType='online';render()}
+        else if(a==='info-online'){S.showGmsgInfo='online';render()}
+        else if(a==='info-date'){S.showGmsgInfo='date';render()}
+        else if(a==='close-gmsg-info'){S.showGmsgInfo='';render()}
+        else if(a==='gmsg-date'){S.gmsgType='date';render()}
+        else if(a==='send-group-msg'){
+          var txt=val('gmsg-text');
+          if(!txt){toast('כתוב הודעה');return}
+          var expDate=null;
+          if(S.gmsgType==='date'){
+            var dt=$('gmsg-datetime');
+            if(!dt||!dt.value){toast('בחר תאריך');return}
+            expDate=new Date(dt.value).toISOString();
+          } else {
+            expDate=new Date(Date.now()+24*60*60*1000).toISOString();
+          }
+          S.showGroupMsg=false;
+          showLoading('שולח הזמנות...');
+          try{
+            var now=new Date();
+            var intName='כללי';
+            if(S.filterInterests && S.filterInterests.length===1){
+              for(var j=0;j<S.interests.length;j++)if(S.interests[j].id===S.filterInterests[0]){intName=S.interests[j].name;break}
+            } else if(S.filterInterests && S.filterInterests.length>1){
+              intName=S.filterInterests.length+' תחומים';
+            }
+            var gname;
+            if(S.gmsgType==='date' && expDate){
+              var schedDate=new Date(expDate);
+              gname=intName+' · '+schedDate.toLocaleDateString('he')+' '+schedDate.toLocaleTimeString('he',{hour:'2-digit',minute:'2-digit'});
+            } else {
+              gname=intName+' · '+now.toLocaleDateString('he');
+            }
+            var gr=await sb.from('groups').insert({name:gname,created_by:S.session.user.id}).select().single();
+            if(gr.error)throw gr.error;
+            var gid=gr.data.id;
+            await sb.from('group_members').insert({group_id:gid,user_id:S.session.user.id});
+            // שמור את ההודעה בקבוצה
+            await sb.from('group_messages').insert({group_id:gid,from_user:S.session.user.id,body:txt});
+            var users=getFilteredUsers().filter(function(u){return S.gmsgRecipients&&S.gmsgRecipients[u.id]&&!isBlockedUser(u.id)});
+            if(!users.length){hideLoading();toast('בחר לפחות נמען אחד');return}
+            for(var i=0;i<users.length;i++){
+              var u=users[i];
+              var msg=txt+'\n\n[JOIN:'+gid+']';
+              await sb.from('messages').insert({from_user:S.session.user.id,to_user:u.id,body:msg});
+            }
+            hideLoading();
+            toast('נשלחו '+users.length+' הזמנות');
+            await loadGroups();
+          }catch(e){hideLoading();toast(e.message||'שגיאה')}
+          render();
+        }
+        else if(a==='close-group-msg'){S.showGroupMsg=false;render()}
+        else if(a==='toggle-filters'){S.showFilters=!S.showFilters;render()}
+        else if(a==='msg-topic'){S.msgTab='topic';S.page='messages';S.activeChat=null;S.activeGroup=null;render()}
+        else if(a==='msg-private'){S.msgTab='private';S.page='messages';S.activeChat=null;S.activeGroup=null;render()}
+        else if(a==='msg-group'){S.msgTab='group';S.page='messages';S.activeChat=null;S.activeGroup=null;render()}
+        else if(a==='new-group'){S.page='new-group';render()}
+        else if(a==='back-group'){
+          if(window._groupRefresh){clearInterval(window._groupRefresh);window._groupRefresh=null}
+          S.activeGroup=null;S.page='messages';try{await loadGroups()}catch(e){}render()
+        }
+        else if(a==='show-group-members'){S.page='group-members';render()}
+        else if(a==='back-to-group-chat'){S.page='group-chat';render()}
+        else if(a==='create-group'){
+          var name=val('gname'), interest=val('ginterest');
+          if(!name){toast('הכנס שם לקבוצה');return}
+          var r=await sb.from('groups').insert({name:name,interest_name:interest||null,created_by:S.session.user.id}).select('id').single();
+          if(r.error){toast('שגיאה: '+r.error.message);alert(r.error.message);return}
+          var m=await sb.from('group_members').insert({group_id:r.data.id,user_id:S.session.user.id,role:'admin'});
+          if(m.error){toast('שגיאת חבר: '+m.error.message);alert(m.error.message);return}
+          await loadGroups();
+          S.activeGroup=r.data.id;
+          S.groupMembers=await loadGroupMembers(r.data.id);
+          S.groupMsgs=[];
+          S.page='group-chat';
+          try{history.pushState({page:'group-chat'},'','')}catch(x){}
+          toast('הקבוצה נוצרה');
+          render();
+        }
+        else if(a==='toggle-admins-only'){
+          S.adminsOnly=!S.adminsOnly;
+          try{localStorage.setItem('admins_only_'+S.activeGroup, S.adminsOnly?'1':'0')}catch(e){}
+          render();
+        }
+        else if(a==='unpin'){
+          S.pinnedMsg='';
+          try{localStorage.removeItem('pinned_'+S.activeGroup)}catch(e){}
+          render();
+        }
+        else if(a==='send-group'){
+          var g=null;for(var i=0;i<S.groups.length;i++)if(S.groups[i].id==S.activeGroup)g=S.groups[i];
+          if(S.adminsOnly && g && !g.isAdmin){toast('רק מנהלים יכולים לכתוב בקבוצה זו');return}
+          var input=$('group-input');var text=input&&input.value?input.value.trim():'';
+          if(!text||!S.activeGroup)return;
+          var r=await sb.from('group_messages').insert({group_id:S.activeGroup,from_user:S.session.user.id,body:text});
+          if(r.error){toast(r.error.message);return}
+          if(input)input.value='';
+          S.groupMsgs=await loadGroupMessages(S.activeGroup);
+          render();
+          setTimeout(function(){var b=$('chat-messages');if(b)b.scrollTop=b.scrollHeight},30);
+        }
+        else if(a==='manage-group'){
+          S.groupMembers=await loadGroupMembers(S.activeGroup);
+          S.page='manage-group';
+          render();
+        }
+        else if(a==='add-to-group'){
+          var uid=el.getAttribute('data-uid');
+          if(!uid||!S.activeGroup)return;
+          var r=await sb.from('group_members').insert({group_id:S.activeGroup,user_id:uid,role:'member'});
+          if(r.error){toast(r.error.message);alert(r.error.message);return}
+          S.groupMembers=await loadGroupMembers(S.activeGroup);
+          var added=null;for(var i=0;i<S.groupMembers.length;i++)if(S.groupMembers[i].id===uid)added=S.groupMembers[i];
+          toast(added?('נוסף: '+added.name):'נוסף לקבוצה');
+          render();
+        }
+        else if(a==='remove-from-group'){
+          var uid=el.getAttribute('data-uid');
+          if(!uid||!S.activeGroup)return;
+          if(!confirm('להסיר מהקבוצה?'))return;
+          await sb.from('group_members').delete().eq('group_id',S.activeGroup).eq('user_id',uid);
+          S.groupMembers=await loadGroupMembers(S.activeGroup);
+          toast('הוסר מהקבוצה');
+          render();
+        }
+        else if(a==='send'){
+          var cu=null;for(var i=0;i<S.people.length;i++)if(S.people[i].id===S.activeChat)cu=S.people[i];
+          var myAge=S.profile&&S.profile.age_group;
+          if(myAge==='adult'&&cu&&cu.ageGroup==='child'&&!S.confirmChildSend){
+            if(confirm('אתה הולך לשלוח הודעה לילד.\n\nאשר לשליחה או בטל.')){
+              S.confirmChildSend=true;
+              await sendMsg();
+              S.confirmChildSend=false;
+            }
+          } else {
+            await sendMsg();
+          }
+        }
+        else if(a==='invite'){var t='Match – מחברים אנשים קרובים לפי תחומי עניין.\n\nhttps://foundmatch.netlify.app';if(navigator.share)navigator.share({title:'Match',text:t}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast('הועתק')});else prompt('העתק',t)}
+        else if(a==='hf-all'){S.heartFilter=null;render()}
+        else if(a==='hf-liked'){S.heartFilter='liked';render()}
+        else if(a==='hf-not'){S.heartFilter='not';render()}
+        else if(a==='gf-all'){S.genderFilter=null;render()}
+        else if(a==='gf-male'){S.genderFilter='male';render()}
+        else if(a==='gf-female'){S.genderFilter='female';render()}
+        else if(a==='fi-all'){
+          S.filterInterests=null;
+          try{localStorage.setItem('match_filter_ints','null')}catch(e){}
+          render();
+        }
+        else if(a.indexOf('fi-')===0){
+          var id=Number(a.slice(3));
+          S.filterInterests=[id];
+          try{localStorage.setItem('match_filter_ints',JSON.stringify(S.filterInterests))}catch(e){}
+          render();
+        }
+        else if(a==='loc-on'){S.useLocation=true;localStorage.setItem('match_use_loc','1');if(await reqLoc()){await loadPeople();toast('מיקום עודכן')}render()}
+        else if(a==='loc-off'){S.useLocation=false;localStorage.setItem('match_use_loc','0');render()}
+        else if(a==='af-off'){S.filterAge='off';render()}
+        else if(a==='af-adult'){S.filterAge='adult';render()}
+        else if(a==='af-teen'){S.filterAge='teen';render()}
+        else if(a==='af-child'){S.filterAge='child';render()}
+      }catch(err){S.busy=false;toast(err.message||'שגיאה');render()}
+    });
+  });
+  document.querySelectorAll('[data-nav]').forEach(function(el){
+    el.addEventListener('click',async function(){
+      S.viewing=null;S.activeChat=null;S.page=el.getAttribute('data-nav');
+      try{
+        await loadInbox();
+        // במעבר למסך הודעות - אפס את כל הלא-נקראו
+        if(S.page==='messages') clearAllUnread();
+        if(S.page==='discover') await loadPeople();
+        if(S.page==='matches') await loadMatches();
+      }catch(e){}
+      render();
+    });
+  });
+  document.querySelectorAll('[data-view]').forEach(function(el){
+    el.addEventListener('click',function(e){
+      e.stopPropagation();
+      e.preventDefault();
+      var id=el.getAttribute('data-view');S.viewing=null;
+      for(var i=0;i<S.people.length;i++)if(S.people[i].id===id){S.viewing=S.people[i];break}
+      render();
+    });
+  });
+  document.querySelectorAll('[data-like]').forEach(function(el){
+    el.addEventListener('click',async function(e){
+      e.stopPropagation();
+      var oid=String(el.getAttribute('data-like'));
+      var uid=String(S.session.user.id);
+      var existing=null;
+      for(var i=0;i<S.matches.length;i++){
+        var m=S.matches[i];
+        if((String(m.from_user)===uid&&String(m.to_user)===oid)||(String(m.to_user)===uid&&String(m.from_user)===oid)){
+          existing=m;break;
+        }
+      }
+      try{
+        showLoading('מעדכן...');
+        if(existing){
+          // מחיקה מקומית מיידית
+          S.matches=S.matches.filter(function(m){return m.id!==existing.id});
+          var del=await sb.from('matches').delete().eq('id',existing.id);
+          if(del.error){
+            console.log('delete error', del.error);
+            toast('שגיאה בביטול - בדוק RLS');
+            await loadMatches();
+          } else {
+            toast('החברות בוטלה');
+          }
+        } else {
+          await sendMatch(oid);
+          toast('נוספת כחבר/ה!');
+        }
+        await loadMatches();
+        hideLoading();
+        S.viewing=null;
+        render();
+      }catch(err){hideLoading();toast(err.message||'שגיאה')}
+    });
+  });
+  document.querySelectorAll('[data-group]').forEach(function(el){
+    el.addEventListener('click',async function(e){
+      e.stopPropagation();
+      S.activeGroup=Number(el.getAttribute('data-group'));
+      S.groupUnread[S.activeGroup]=0;
+      S.groupMembers=await loadGroupMembers(S.activeGroup);
+      S.groupMsgs=await loadGroupMessages(S.activeGroup);
+      S.page='group-chat';
+      try{
+        S.adminsOnly=localStorage.getItem('admins_only_'+S.activeGroup)==='1';
+        S.pinnedMsg=localStorage.getItem('pinned_'+S.activeGroup)||'';
+      }catch(e){}
+      try{history.pushState({page:'group-chat'},'','')}catch(x){}
+      render();
+    });
+  });
+  document.querySelectorAll('[data-chat]').forEach(function(el){
+    el.addEventListener('click',async function(e){
+      e.stopPropagation();
+      S.viewing=null;S.activeChat=el.getAttribute('data-chat');S.page='chat';
+      try{await loadMessages(S.activeChat);await loadInbox();history.pushState({page:'chat'},'','')}catch(err){toast(err.message)}
+      render();
+      setTimeout(function(){var b=$('chat-messages');if(b)b.scrollTop=b.scrollHeight;var i=$('chat-input');if(i)try{i.focus()}catch(x){}},50);
+    });
+  });
+  document.querySelectorAll('[data-join]').forEach(function(el){
+    el.addEventListener('click',async function(e){
+      e.stopPropagation();
+      var gid=el.getAttribute('data-join');
+      try{
+        await sb.from('group_members').insert({group_id:gid,user_id:S.session.user.id});
+        toast('הצטרפת לקבוצה!');
+        await loadGroups();
+        S.page='messages';S.msgTab='topic';
+        render();
+      }catch(err){toast(err.message||'שגיאה')}
+    });
+  });
+  document.querySelectorAll('[data-gmsg-toggle]').forEach(function(el){
+    el.addEventListener('click',function(e){
+      e.stopPropagation();
+      var uid=el.getAttribute('data-gmsg-toggle');
+      var savedText=val('gmsg-text');
+      var savedDate=val('gmsg-datetime');
+      S.gmsgRecipients[uid]=!S.gmsgRecipients[uid];
+      render();
+      setTimeout(function(){
+        var t=$('gmsg-text');if(t)t.value=savedText;
+        var d=$('gmsg-datetime');if(d)d.value=savedDate;
+      },10);
+    });
+  });
+  document.querySelectorAll('[data-stats-detail]').forEach(function(el){
+    el.addEventListener('click',function(e){
+      e.stopPropagation();
+      var type=el.getAttribute('data-stats-detail');
+      var st=S.stats||{};
+      var um=st.userMap||{};
+      var ids=[],title='';
+      if(type==='all'){ids=(st.allUsers||[]).map(function(u){return u.id});title='כל המשתמשים'}
+      else if(type==='active'){ids=st.activeUserIds||[];title='משתמשים פעילים'}
+      else if(type==='interest'){var id=el.getAttribute('data-id');var item=(st.byInterest||[]).find(function(i){return i.id==id});if(item){ids=item.userIds;title=item.name}}
+      else if(type==='age'){var k=el.getAttribute('data-key');ids=st.byAge[k]||[];title=ageL(k)||k}
+      else if(type==='gender'){var k=el.getAttribute('data-key');ids=st.byGender[k]||[];title=k}
+      else if(type==='messages'){
+        var senders=Object.keys(st.messageSenders||{}).map(function(id){return {name:um[id]||'משתמש',count:st.messageSenders[id]}}).sort(function(a,b){return a.name.localeCompare(b.name,'he')});
+        var html=senders.map(function(s){return '<div class="flex justify-between py-1 border-b"><span>'+esc(s.name)+'</span><span class="font-medium text-brand-600">'+s.count+'</span></div>'}).join('');
+        S.statsDetail={title:'הודעות לפי שולח',html:html||'אין'};render();return;
+      }
+      else if(type==='groups'){
+        var gnames=(st.groupList||[]).sort(function(a,b){return a.localeCompare(b,'he')});
+        var html=gnames.map(function(g,i){return '<div class="py-1 border-b">'+(i+1)+'. '+esc(g)+'</div>'}).join('');
+        S.statsDetail={title:'קבוצות',html:html||'אין'};render();return;
+      }
+      else if(type==='matches'){
+        var byUser={};
+        (st.matchPairs||[]).forEach(function(p){
+          var from=um[p.from]||'משתמש',to=um[p.to]||'משתמש';
+          if(!byUser[from])byUser[from]=[];
+          if(byUser[from].indexOf(to)<0)byUser[from].push(to);
+          if(!byUser[to])byUser[to]=[];
+          if(byUser[to].indexOf(from)<0)byUser[to].push(from);
+        });
+        var html=Object.keys(byUser).sort(function(a,b){return a.localeCompare(b,'he')}).map(function(user,idx){
+          var friends=byUser[user].sort(function(a,b){return a.localeCompare(b,'he')});
+          var listId='match-list-'+idx;
+          return '<div class="border-b border-gray-100">'
+            +'<div class="flex items-center gap-2 py-2 cursor-pointer" data-toggle="'+listId+'">'
+            +'<span class="w-5 h-5 rounded bg-brand-100 text-brand-600 text-xs flex items-center justify-center font-bold">+</span>'
+            +'<span class="font-semibold text-gray-800">'+esc(user)+'</span>'
+            +'<span class="text-xs text-gray-400">('+friends.length+')</span></div>'
+            +'<div id="'+listId+'" class="hidden pr-7 pb-2">'+friends.map(function(f,i){return '<div class="text-sm text-gray-600 py-0.5">'+(i+1)+'. '+esc(f)+'</div>'}).join('')+'</div></div>';
+        }).join('');
+        S.statsDetail={title:'חברויות',html:html||'אין'};render();return;
+      }
+      var names=ids.map(function(id){return um[id]||'משתמש'}).sort(function(a,b){return a.localeCompare(b,'he')}).join('\n')||'אין משתמשים';
+      S.statsDetail={title:title,names:names};
+      render();
+    });
+  });
+  document.querySelectorAll('[data-toggle-pwd]').forEach(function(el){
+    el.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      var id=el.getAttribute('data-toggle-pwd');
+      var inp=document.getElementById(id);
+      if(inp){
+        if(inp.type==='password'){inp.type='text';el.textContent='🙈';el.setAttribute('aria-label','הסתר סיסמה')}
+        else{inp.type='password';el.textContent='👁';el.setAttribute('aria-label','הצג סיסמה')}
+      }
+    });
+  });
+  document.querySelectorAll('[data-toggle]').forEach(function(el){
+    el.addEventListener('click',function(e){
+      e.stopPropagation();
+      var id=el.getAttribute('data-toggle');
+      var list=document.getElementById(id);
+      var icon=el.querySelector('span');
+      if(list){
+        if(list.classList.contains('hidden')){list.classList.remove('hidden');if(icon)icon.textContent='−'}
+        else{list.classList.add('hidden');if(icon)icon.textContent='+'}
+      }
+    });
+  });
+  document.querySelectorAll('[data-info-group]').forEach(function(el){
+    el.addEventListener('click',async function(e){
+      e.stopPropagation();
+      var gid=el.getAttribute('data-info-group');
+      S.activeGroup=gid;
+      S.groupMembers=await loadGroupMembers(gid);
+      S.showGroupInfo=true;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-del-group]').forEach(function(el){
+    el.addEventListener('click',async function(e){
+      e.stopPropagation();
+      var gid=el.getAttribute('data-del-group');
+      if(!confirm('למחוק את הקבוצה?'))return;
+      try{
+        await sb.from('group_members').delete().eq('group_id',gid);
+        await sb.from('group_messages').delete().eq('group_id',gid);
+        await sb.from('groups').delete().eq('id',gid);
+        toast('הקבוצה נמחקה');
+        await loadGroups();
+        render();
+      }catch(err){toast(err.message||'שגיאה במחיקה')}
+    });
+  });
+  document.querySelectorAll('[data-del-chat]').forEach(function(el){
+    el.addEventListener('click',async function(e){
+      e.stopPropagation();
+      try{await deleteConversation(el.getAttribute('data-del-chat'))}catch(err){toast(err.message||'שגיאה במחיקה')}
+    });
+  });
+  // Long press to delete message
+  function setupLongPress(el, type){
+    var timer=null;
+    var start=function(e){
+      timer=setTimeout(function(){
+        var id=el.getAttribute('data-msg-id');
+        if(!id) return;
+        showMsgMenu(id, type, el);
+      },500);
+    };
+    var cancel=function(){if(timer){clearTimeout(timer);timer=null}};
+    el.addEventListener('mousedown',start);
+    el.addEventListener('touchstart',start,{passive:true});
+    el.addEventListener('mouseup',cancel);
+    el.addEventListener('mouseleave',cancel);
+    el.addEventListener('touchend',cancel);
+    el.addEventListener('touchmove',cancel);
+    el.addEventListener('contextmenu',function(e){e.preventDefault();start()});
+  }
+  function showMsgMenu(id, type, el){
+    var old=document.getElementById('msg-menu');
+    if(old) old.remove();
+    var menu=document.createElement('div');
+    menu.id='msg-menu';
+    menu.className='fixed inset-0 z-[200] flex items-end justify-center';
+    menu.innerHTML='<div class="absolute inset-0 bg-black/40" onclick="this.parentElement.remove()"></div>'
+      +'<div class="relative bg-white rounded-t-2xl w-full max-w-lg p-4 pb-8 flex gap-3 justify-center">'
+      +(type==='group'?'<button id="btn-pin" class="flex-1 py-4 rounded-xl bg-amber-50 text-amber-700 font-medium flex flex-col items-center gap-1"><span class="text-2xl">'+(S.pinnedMsg?'📍':'📌')+'</span>'+(S.pinnedMsg?'בטל נעיצה':'נעץ')+'</button>':'')
+      +'<button id="btn-del" class="flex-1 py-4 rounded-xl bg-red-50 text-red-600 font-medium flex flex-col items-center gap-1"><span class="text-2xl">🗑️</span>מחק</button>'
+      +'<button id="btn-cancel" class="flex-1 py-4 rounded-xl bg-gray-100 font-medium flex flex-col items-center gap-1"><span class="text-2xl">✕</span>ביטול</button>'
+      +'</div>';
+    document.body.appendChild(menu);
+    var pinBtn=document.getElementById('btn-pin');
+    if(pinBtn) pinBtn.onclick=function(){
+      if(S.pinnedMsg){
+        S.pinnedMsg='';
+        try{localStorage.removeItem('pinned_'+S.activeGroup)}catch(e){}
+        toast('הנעיצה בוטלה');
+      } else {
+        var txt=el.textContent||'';
+        S.pinnedMsg=txt.slice(0,100);
+        try{localStorage.setItem('pinned_'+S.activeGroup, S.pinnedMsg)}catch(e){}
+        toast('ההודעה ננעצה');
+      }
+      menu.remove();
+      render();
+    };
+    document.getElementById('btn-del').onclick=async function(){
+      menu.remove();
+      try{
+        var table=type==='group'?'group_messages':'messages';
+        var r=await sb.from(table).delete().eq('id',id);
+        if(r.error){toast(r.error.message);return}
+        if(type==='group'&&S.activeGroup) S.groupMsgs=await loadGroupMessages(S.activeGroup);
+        if(type==='private'&&S.activeChat) await loadMessages(S.activeChat);
+        render();
+        toast('ההודעה נמחקה');
+      }catch(err){toast(err.message||'שגיאה')}
+    };
+    document.getElementById('btn-cancel').onclick=function(){menu.remove()};
+  }
+  document.querySelectorAll('[data-msg-id]').forEach(function(el){
+    setupLongPress(el, el.getAttribute('data-msg-type'));
+  });
+  window._filterMsgs=function(q){
+    var box=$('chat-messages');
+    if(!box)return;
+    var items=box.querySelectorAll('[data-msg-id]');
+    q=(q||'').toLowerCase();
+    items.forEach(function(el){
+      var txt=(el.textContent||'').toLowerCase();
+      el.style.display=(!q||txt.indexOf(q)>=0)?'':'none';
+    });
+  };
+  // unlock audio context silently on first interaction
+  document.addEventListener('click', function unlock(){
+    try{
+      var ctx=new (window.AudioContext||window.webkitAudioContext)();
+      if(ctx.state==='suspended') ctx.resume();
+    }catch(e){}
+    document.removeEventListener('click', unlock);
+  }, {once:true});
+  var ht=$('hometown');
+  if(ht){
+    var cities=['תל אביב','תל אביב-יפו','ירושלים','חיפה','באר שבע','ראשון לציון','פתח תקווה','אשדוד','נתניה','חולון','בני ברק','רמת גן','אשקלון','רחובות','בת ים','הרצליה','כפר סבא','חדרה','מודיעין','לוד','רמלה','נצרת','עכו','טבריה','צפת','אילת','קריית גת','קריית אתא','קריית ביאליק','קריית מוצקין','קריית ים','קריית שמונה','עפולה','נהריה','כרמיאל','מעלה אדומים','בית שמש','יבנה','אור יהודה','גבעתיים','רעננה','הוד השרון','רמת השרון','קריית אונו','יהוד','נס ציונה','גדרה','קריית מלאכי','שדרות','אופקים','דימונה','ערד','מצפה רמון','קצרין','מגדל העמק','יקנעם','טירת כרמל','נשר','קריית טבעון','זכרון יעקב','בנימינה','פרדס חנה','אור עקיבא','קיסריה','עתלית','דלית אל כרמל','עוספיה','באקה אל גרביה','אום אל פחם','טייבה','טירה','קלנסווה','כפר קאסם','מודיעין עילית','ביתר עילית','אלעד','עמנואל','קריית ארבע','אפרת','מבשרת ציון','גבעת זאב','אריאל','קרני שומרון','קדומים','אלקנה','שערי תקווה','אורנית','אלפי מנשה','מתן','כוכב יאיר','צור יגאל','ראש העין','נתיבות'];
+    var box=$('city-suggestions');
+    ht.addEventListener('input',function(){
+      var q=ht.value.trim();
+      if(!q||!box){if(box)box.classList.add('hidden');return}
+      var matches=cities.filter(function(c){return c.indexOf(q)===0||c.indexOf(q)>=0}).slice(0,8);
+      if(!matches.length){box.classList.add('hidden');return}
+      box.innerHTML=matches.map(function(c){return '<div class="px-4 py-2 hover:bg-brand-50 cursor-pointer text-sm" data-city="'+esc(c)+'">'+esc(c)+'</div>'}).join('');
+      box.classList.remove('hidden');
+      box.querySelectorAll('[data-city]').forEach(function(el){
+        el.addEventListener('click',function(){ht.value=el.getAttribute('data-city');box.classList.add('hidden')});
+      });
+    });
+  }
+  // לחיצה ארוכה על תחום - סינון רק עליו
+  document.querySelectorAll('[data-a^="fi-"]').forEach(function(el){
+    if(el.getAttribute('data-a')==='fi-all') return;
+    var timer=null;
+    var start=function(){
+      timer=setTimeout(function(){
+        var id=Number(el.getAttribute('data-a').slice(3));
+        S.filterInterests=[id];
+        try{localStorage.setItem('match_filter_ints',JSON.stringify(S.filterInterests))}catch(e){}
+        render();
+        toast('סינון לפי '+el.textContent);
+      },2000);
+    };
+    var cancel=function(){if(timer){clearTimeout(timer);timer=null}};
+    el.addEventListener('mousedown',start);
+    el.addEventListener('touchstart',start,{passive:true});
+    el.addEventListener('mouseup',cancel);
+    el.addEventListener('mouseleave',cancel);
+    el.addEventListener('touchend',cancel);
+    el.addEventListener('touchmove',cancel);
+  });
+  var ci=$('chat-input');
+  if(ci){
+    ci.addEventListener('keydown',function(e){if(e.key==='Enter')sendMsg()});
+    ci.addEventListener('input',function(){
+      // simple typing broadcast (local for now)
+      if(S.activeChat){
+        try{localStorage.setItem('typing_'+S.activeChat, Date.now())}catch(e){}
+      }
+    });
+  }
+  var photoInput=$('photo-input');
+  var photoCamera=$('photo-camera');
+  function handlePhoto(file){
+    if(!file) return;
+    toast('מעלה תמונה...');
+    (async function(){
+      try{
+        var ext=file.name.split('.').pop()||'jpg';
+        var path=S.session.user.id+'/'+Date.now()+'.'+ext;
+        var up=await sb.storage.from('avatars').upload(path,file,{upsert:true});
+        if(up.error){toast(up.error.message);return}
+        var url=sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+        await sb.from('profiles').update({photo_url:url}).eq('id',S.session.user.id);
+        if(S.profile) S.profile.photo_url=url;
+        toast('התמונה עודכנה');
+        render();
+      }catch(e){toast('שגיאה בהעלאה')}
+    })();
+  }
+  if(photoInput) photoInput.addEventListener('change',function(){handlePhoto(photoInput.files&&photoInput.files[0])});
+  if(photoCamera) photoCamera.addEventListener('change',function(){handlePhoto(photoCamera.files&&photoCamera.files[0])});
+  var gi=$('group-input');
+  if(gi)gi.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var btn=document.querySelector('[data-a="send-group"]');if(btn)btn.click()}});
+  var hi=$('help-input');
+  if(hi)hi.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var btn=document.querySelector('[data-a="send-help"]');if(btn)btn.click()}});
+
+  document.querySelectorAll('[data-contact-reason]').forEach(function(el){
+    el.addEventListener('click', function(e){
+      e.stopPropagation();
+      var reason=el.getAttribute('data-contact-reason');
+      var pr=S.profile||{};
+      var name=((pr.first_name||'')+' '+(pr.last_name||'')).trim()||'לא צוין';
+      var phone=pr.phone||'לא צוין';
+      var msg='שלום, אני יוצר קשר בנושא: '+reason+'\n\nשם: '+name+'\nטלפון: '+phone;
+      var url='https://wa.me/972505729550?text='+encodeURIComponent(msg);
+      S.showContact=false;
+      window.open(url,'_blank');
+      render();
+    });
+  });
+
+  var ageSelect=$('age-select');
+  if(ageSelect){
+    ageSelect.addEventListener('change',function(){
+      var row=$('parent-email-row');
+      if(!row) return;
+      row.style.display=ageSelect.value==='child'?'':'none';
+    });
+  }
+  var distRange=$('dist-range');
+  if(distRange){
+    function updateLabel(v){
+      var label=$('dist-label');
+      if(!label)return;
+      if(v>=20) label.textContent='ללא הגבלת מרחק';
+      else if(v===0) label.textContent='0 ק"מ';
+      else if(v<1) label.textContent=Math.round(v*1000)+' מ';
+      else label.textContent=v+' ק"מ';
+    }
+    function applyDist(doRender){
+      var v=parseFloat(distRange.value);
+      if(v>=20) S.maxDistKm=20;
+      else S.maxDistKm=v;
+      updateLabel(v);
+      localStorage.setItem('match_max_km', String(S.maxDistKm));
+      if(doRender) render();
+    }
+    // גרירה: עדכון תווית בלבד (בלי רענון ששובר את המשיכה)
+    distRange.addEventListener('input', function(){ applyDist(false); });
+    // שחרור / לחיצה: רענון הרשימה
+    distRange.addEventListener('change', function(){ applyDist(true); });
+  }
+  // History back support so browser back doesn't exit the app
+  if(!window._matchHistoryInit){
+    window._matchHistoryInit=true;
+    window.addEventListener('popstate', function(){
+      if(S.page==='chat'||S.page==='group-chat'||S.page==='group-members'||S.page==='manage-group'||S.page==='new-group'){
+        S.page='messages';
+        S.activeChat=null;
+        S.activeGroup=null;
+        render();
+      }
+    });
+  }
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
